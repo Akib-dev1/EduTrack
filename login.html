@@ -17,6 +17,7 @@
     />
     <link rel="shortcut icon" href="assets/logo.png" type="image/x-icon" />
   </head>
+
   <body class="auth-page">
     <aside class="auth-side">
       <div class="auth-brand">
@@ -45,7 +46,12 @@
           <p>Sign in to continue to your account.</p>
         </div>
 
-        <form id="login-form" class="auth-form">
+        <form
+          id="login-form"
+          class="auth-form"
+          action="Controller/LoginController.php"
+          method="POST"
+        >
           <div class="field">
             <label for="loginUsername">Username</label>
             <div class="input-box">

@@ -31,22 +31,22 @@
         <div class="nav-links">
           <h4>Menu</h4>
           <div class="links">
-            <a href="admin_dashboard.html"
+            <a href="admin_dashboard.php"
               ><i class="fa-solid fa-table-cells-large"></i> Dashboard</a
             >
           </div>
           <div class="links">
-            <a href="admin_users.html"
+            <a href="admin_users.php"
               ><i class="fa-solid fa-users"></i>User Management</a
             >
           </div>
           <div class="links active">
-            <a href="admin_courses-batches.html"
+            <a href="admin_courses-batches.php"
               ><i class="fa-solid fa-book-open"></i>Courses & Batches</a
             >
           </div>
           <div class="links">
-            <a href="admin_studentEnroll.html"
+            <a href="admin_studentEnroll.php"
               ><i class="fa-solid fa-user-check"></i>Student Enrollment</a
             >
           </div>

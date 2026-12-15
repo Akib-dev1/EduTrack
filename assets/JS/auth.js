@@ -1,24 +1,24 @@
-const loginForm = document.querySelector("#login-form");
-const loginErr = document.querySelector("#loginErr");
-const validateLoginDetails = () => {
-  const data = new FormData(loginForm);
-  const username = data.get("username").trim();
-  const password = data.get("password").trim();
-  //const rememberMe = data.get("remember");
-  if (username) {
-    if (username === "admin.ak" && password === "1234@Ak") {
-      loginErr.innerHTML = "";
-      return true;
-    }
-  }
-  return false;
-};
+const params = new URLSearchParams(window.location.search);
 
-loginForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (validateLoginDetails()) {
-    document.location.href = "/EduTrack/Admin/admin_dashboard.html";
-  } else {
-    loginErr.innerHTML = "Invalid username or password";
-  }
-});
+const error = params.get("error");
+
+const errorMessage = document.getElementById("errorMessage");
+
+if (errorMessage)
+{
+    if (error === "empty")
+    {
+        errorMessage.textContent =
+            "Username and password are required.";
+    }
+    else if (error === "invalid")
+    {
+        errorMessage.textContent =
+            "Invalid username or password.";
+    }
+    else if (error === "unauthorized")
+    {
+        errorMessage.textContent =
+            "Please log in to continue.";
+    }
+}
