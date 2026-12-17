@@ -1,4 +1,8 @@
-<?php session_start(); ?>
+<?php
+
+require_once __DIR__ . "/Controller/UserController.php";
+
+?>
 
 <!doctype html>
 <html lang="en">
@@ -47,9 +51,13 @@
       </div>
     </div>
     <div class="sidebar-bottom">
-      <button>
-        <i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out
-      </button>
+      <form action="../Controller/LogoutController.php"
+        method="POST">
+        <button type="submit">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          Sign Out
+        </button>
+      </form>
     </div>
   </nav>
   <div class="main-content">
@@ -58,7 +66,7 @@
       <div class="user-box">
         <div class="user-logo">AU</div>
         <div class="logo-text">
-          <h4><?php echo $_SESSION["full_name"];?></h4>
+          <h4><?php echo htmlspecialchars($_SESSION["full_name"]); ?></h4>
           <p>Main Campus</p>
         </div>
       </div>
@@ -77,26 +85,45 @@
           <i class="fa-solid fa-plus"></i>Create User
         </button>
       </div>
+      <?php if ($success != "") { ?>
 
+        <p style="color: green; margin-bottom: 15px;">
+          <?= htmlspecialchars($success) ?>
+        </p>
+
+      <?php } ?>
+
+
+      <?php if ($error != "") { ?>
+
+        <p style="color: red; margin-bottom: 15px;">
+          <?= htmlspecialchars($error) ?>
+        </p>
+
+      <?php } ?>
       <!-- Directory Filters -->
       <div class="filter-box">
         <div class="search-box">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="search" placeholder="Search by name or username" />
+          <input
+            type="search"
+            id="searchUser"
+            placeholder="Search by name or username" />
         </div>
-        <select>
+        <select id="roleFilter">
           <option value="">All Roles</option>
           <option value="student">Student</option>
           <option value="teacher">Teacher</option>
           <option value="accountant">Accountant</option>
+          <option value="admin">Admin</option>
         </select>
-        <select>
+        <select id="statusFilter">
           <option value="">All Statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
-        <p class="directory-text">
-          Showing 8 active &amp; inactive directory records
+        <p class="directory-text" id="directoryCount">
+          Showing <?= count($users) ?> directory records
         </p>
       </div>
 
@@ -114,46 +141,73 @@
                 <th scope="col" class="action-heading">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <div class="name-box">
-                    <span class="user-avatar student">RU</span>
-                    <span>Rahim Uddin</span>
-                  </div>
-                </td>
-                <td class="username-text">rahim.u</td>
-                <td class="phone-text">01711-000001</td>
-                <td><span class="role student">Student</span></td>
-                <td><span class="status active">Active</span></td>
-                <td>
-                  <div class="action-box">
-                    <button class="edit-btn">Edit</button>
-                    <button class="deactivate" id="deactivate-btn">
-                      Deactivate
-                    </button>
-                  </div>
-                </td>
-              </tr>
-
-              <tr>
-                <td>
-                  <div class="name-box">
-                    <span class="user-avatar inactive">TH</span>
-                    <span>Tanvir Hasan</span>
-                  </div>
-                </td>
-                <td class="username-text">tanvir.h</td>
-                <td class="phone-text">01611-456789</td>
-                <td><span class="role student">Student</span></td>
-                <td><span class="status inactive">Inactive</span></td>
-                <td>
-                  <div class="action-box">
-                    <button class="edit-btn">Edit</button>
-                    <button class="activate">Activate</button>
-                  </div>
-                </td>
-              </tr>
+            <tbody id="usersTableBody">
+              <?php foreach ($users as $user) { ?>
+                <?php
+                $status = $user["is_active"] == 1
+                  ? "active"
+                  : "inactive";
+                $avatarClass = $user["is_active"] == 1
+                  ? $user["role"]
+                  : "inactive";
+                ?>
+                <tr
+                  data-id="<?= $user["id"] ?>"
+                  data-name="<?= htmlspecialchars($user["full_name"]) ?>"
+                  data-username="<?= htmlspecialchars($user["username"]) ?>"
+                  data-phone="<?= htmlspecialchars($user["phone"]) ?>"
+                  data-role="<?= htmlspecialchars($user["role"]) ?>"
+                  data-status="<?= $status ?>">
+                  <td>
+                    <div class="name-box">
+                      <span class="user-avatar <?= htmlspecialchars($avatarClass) ?>">
+                        <?= htmlspecialchars(getInitials($user["full_name"])) ?>
+                      </span>
+                      <span>
+                        <?= htmlspecialchars($user["full_name"]) ?>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="username-text">
+                    <?= htmlspecialchars($user["username"]) ?>
+                  </td>
+                  <td class="phone-text">
+                    <?= htmlspecialchars($user["phone"]) ?>
+                  </td>
+                  <td>
+                    <span class="role <?= htmlspecialchars($user["role"]) ?>">
+                      <?= htmlspecialchars(ucfirst($user["role"])) ?>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="status <?= $status ?>">
+                      <?= ucfirst($status) ?>
+                    </span>
+                  </td>
+                  <td>
+                    <div class="action-box">
+                      <button type="button" class="edit-btn">
+                        Edit
+                      </button>
+                      <?php if ($user["id"] != $_SESSION["user_id"]) { ?>
+                        <?php if ($user["is_active"] == 1) { ?>
+                          <button
+                            type="button"
+                            class="deactivate">
+                            Deactivate
+                          </button>
+                        <?php } else { ?>
+                          <button
+                            type="button"
+                            class="activate">
+                            Activate
+                          </button>
+                        <?php } ?>
+                      <?php } ?>
+                    </div>
+                  </td>
+                </tr>
+              <?php } ?>
             </tbody>
           </table>
         </div>
@@ -186,11 +240,23 @@
     <form
       id="createUserForm"
       class="um-modal-box"
+      method="POST"
+      action="admin_users.php"
       onsubmit="return validateCreateUserForm();">
+
+      <input
+        type="hidden"
+        name="action"
+        value="create" />
+
+      <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
       <div class="um-modal-top">
         <h3>Create New User</h3>
 
-        <button id="create-close" class="um-close">
+        <button type="button" id="create-close" class="um-close">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -233,10 +299,16 @@
           <div class="um-field">
             <label for="createRole">Role</label>
             <select id="createRole" name="role" required>
-              <option selected disabled>Select Role</option>
+
+              <option value="" selected disabled>
+                Select Role
+              </option>
+
               <option value="student">Student</option>
               <option value="teacher">Teacher</option>
+              <option value="accountant">Accountant</option>
               <option value="admin">Admin</option>
+
             </select>
             <p class="error" id="createRoleErr"></p>
           </div>
@@ -273,7 +345,10 @@
       </div>
 
       <div class="um-modal-footer">
-        <button class="um-button um-button-light" id="user-cancel">
+        <button
+          type="button"
+          class="um-button um-button-light"
+          id="user-cancel">
           Cancel
         </button>
 
@@ -292,11 +367,23 @@
     <form
       id="editUserForm"
       class="um-modal-box"
-      onsubmit="return validateUserEditForm();">
+      method="POST"
+      action="admin_users.php"
+      onsubmit="return validateEditUserForm();">
+
+      <input
+        type="hidden"
+        name="action"
+        value="edit" />
+
+      <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
       <div class="um-modal-top">
         <h3>Edit User</h3>
 
-        <button class="um-close" id="edit-close">
+        <button type="button" class="um-close" id="edit-close">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -324,9 +411,12 @@
         <div class="um-field">
           <label for="editRole">Role</label>
           <select id="editRole" disabled>
+
             <option value="student">Student</option>
             <option value="teacher">Teacher</option>
+            <option value="accountant">Accountant</option>
             <option value="admin">Admin</option>
+
           </select>
 
           <p class="um-field-note">Role cannot be changed after creation.</p>
@@ -334,7 +424,10 @@
       </div>
 
       <div class="um-modal-footer">
-        <button class="um-button um-button-light" id="edit-cancel">
+        <button
+          type="button"
+          class="um-button um-button-light"
+          id="edit-cancel">
           Cancel
         </button>
 
@@ -350,7 +443,26 @@
 
   <!-- DEACTIVATE USER MODAL -->
   <div id="deactivateUserModal" class="um-modal">
-    <div id="deactivateUserForm" class="um-modal-box">
+    <form
+      id="deactivateUserForm"
+      class="um-modal-box"
+      method="POST"
+      action="admin_users.php">
+
+      <input
+        type="hidden"
+        name="action"
+        value="deactivate" />
+
+      <input
+        type="hidden"
+        name="userId"
+        id="deactivateUserId" />
+
+      <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
       <div class="um-confirm-body">
         <div class="um-warning-icon">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -376,15 +488,37 @@
           Cancel
         </button>
 
-        <button id="deactivateUserButton" class="um-button um-button-danger">
+        <button
+          type="submit"
+          id="deactivateUserButton"
+          class="um-button um-button-danger">
           Deactivate Account
         </button>
       </div>
-    </div>
+    </form>
   </div>
   <!-- Activate User Modal -->
   <div id="activateUserModal" class="um-modal">
-    <div id="activateUserForm" class="um-modal-box">
+    <form
+      id="activateUserForm"
+      class="um-modal-box"
+      method="POST"
+      action="admin_users.php">
+
+      <input
+        type="hidden"
+        name="action"
+        value="activate" />
+
+      <input
+        type="hidden"
+        name="userId"
+        id="activateUserId" />
+
+      <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
       <div class="um-confirm-body">
         <div class="um-success-icon">
           <i class="fa-solid fa-circle-check"></i>
@@ -410,11 +544,11 @@
           Cancel
         </button>
 
-        <button id="activateUserButton" class="um-button um-button-success">
+        <button type="submit" id="activateUserButton" class="um-button um-button-success">
           Activate Account
         </button>
       </div>
-    </div>
+    </form>
   </div>
   <script src="JS/admin_users.js"></script>
 </body>

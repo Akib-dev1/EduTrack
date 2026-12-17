@@ -110,7 +110,15 @@ const validateEditUserForm = () => {
   return true;
 };
 
+// CREATE USER MODAL
+
 userCreateBtn.addEventListener("click", () => {
+  document.getElementById("createUserForm").reset();
+
+  createUserModal.querySelectorAll(".error").forEach((error) => {
+    error.textContent = "";
+  });
+
   createUserModal.classList.add("um-show");
 });
 
@@ -122,8 +130,26 @@ userCancel.addEventListener("click", () => {
   createUserModal.classList.remove("um-show");
 });
 
-editBtn.forEach((ed) => {
-  ed.addEventListener("click", () => {
+// EDIT USER MODAL
+
+editBtn.forEach((button) => {
+  button.addEventListener("click", () => {
+    const row = button.closest("tr");
+
+    document.getElementById("editUserId").value = row.dataset.id;
+
+    document.getElementById("editFullName").value = row.dataset.name;
+
+    document.getElementById("editPhone").value = row.dataset.phone;
+
+    document.getElementById("editUsername").value = row.dataset.username;
+
+    document.getElementById("editRole").value = row.dataset.role;
+
+    editUserModal.querySelectorAll(".error").forEach((error) => {
+      error.textContent = "";
+    });
+
     editUserModal.classList.add("um-show");
   });
 });
@@ -136,36 +162,35 @@ editClose.addEventListener("click", () => {
   editUserModal.classList.remove("um-show");
 });
 
-deactivateBtn.forEach((dec) => {
-  dec.addEventListener("click", () => {
+// DEACTIVATE USER MODAL
+
+deactivateBtn.forEach((button) => {
+  button.addEventListener("click", () => {
+    const row = button.closest("tr");
+
+    document.getElementById("deactivateUserId").value = row.dataset.id;
+
+    document.getElementById("deactivateUserName").textContent =
+      row.dataset.name;
+
     deactivateUserModal.classList.add("um-show");
   });
 });
 
-deactivateCancel.addEventListener("click", (e) => {
+deactivateCancel.addEventListener("click", () => {
   deactivateUserModal.classList.remove("um-show");
 });
 
-createUserButton.addEventListener("click", (e) => {
-  e.preventDefault();
-  if (validateCreateUserForm()) {
-    createUserModal.classList.remove("um-show");
-  }
-});
+// ACTIVATE USER MODAL
 
-saveUserButton.addEventListener("click", (e) => {
-  e.preventDefault();
-  if (validateEditUserForm()) {
-    editUserModal.classList.remove("um-show");
-  }
-});
+activateBtn.forEach((button) => {
+  button.addEventListener("click", () => {
+    const row = button.closest("tr");
 
-deactivateUserButton.addEventListener("click", () => {
-  deactivateUserModal.classList.remove("um-show");
-});
+    document.getElementById("activateUserId").value = row.dataset.id;
 
-activateBtn.forEach((act) => {
-  act.addEventListener("click", () => {
+    document.getElementById("activateUserName").textContent = row.dataset.name;
+
     activateUserModal.classList.add("um-show");
   });
 });
@@ -174,6 +199,78 @@ activateCancel.addEventListener("click", () => {
   activateUserModal.classList.remove("um-show");
 });
 
-activateUserButton.addEventListener("click", () => {
-  activateUserModal.classList.remove("um-show");
+// SEARCH AND FILTER
+
+const searchUser = document.getElementById("searchUser");
+
+const roleFilter = document.getElementById("roleFilter");
+
+const statusFilter = document.getElementById("statusFilter");
+
+const directoryCount = document.getElementById("directoryCount");
+
+const usersEmptyState = document.getElementById("usersEmptyState");
+
+const clearUserFilters = document.getElementById("clearUserFilters");
+
+const userRows = document.querySelectorAll("#usersTableBody tr");
+
+function filterUsers() {
+  const search = searchUser.value.trim().toLowerCase();
+
+  const selectedRole = roleFilter.value;
+
+  const selectedStatus = statusFilter.value;
+
+  let count = 0;
+
+  userRows.forEach((row) => {
+    const name = row.dataset.name.toLowerCase();
+
+    const username = row.dataset.username.toLowerCase();
+
+    const role = row.dataset.role;
+
+    const status = row.dataset.status;
+
+    const matchSearch = name.includes(search) || username.includes(search);
+
+    const matchRole = selectedRole === "" || role === selectedRole;
+
+    const matchStatus = selectedStatus === "" || status === selectedStatus;
+
+    if (matchSearch && matchRole && matchStatus) {
+      row.style.display = "";
+
+      count++;
+    } else {
+      row.style.display = "none";
+    }
+  });
+
+  directoryCount.textContent = "Showing " + count + " directory records";
+
+  if (count === 0) {
+    usersEmptyState.classList.remove("um-hidden");
+  } else {
+    usersEmptyState.classList.add("um-hidden");
+  }
+}
+
+searchUser.addEventListener("input", filterUsers);
+
+roleFilter.addEventListener("change", filterUsers);
+
+statusFilter.addEventListener("change", filterUsers);
+
+clearUserFilters.addEventListener("click", () => {
+  searchUser.value = "";
+
+  roleFilter.value = "";
+
+  statusFilter.value = "";
+
+  filterUsers();
 });
+
+filterUsers();
