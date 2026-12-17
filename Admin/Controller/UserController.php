@@ -7,17 +7,39 @@ checkAuth("admin");
 
 $userModel = new UserModel();
 
-if (empty($_SESSION["csrf_token"]))
-{
+if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
 
-function redirectUsers($type, $message)
+function sendJson($data, $status = 200)
 {
+    http_response_code($status);
+
+    header("Content-Type: application/json");
+    header("Cache-Control: no-store");
+
+    echo json_encode($data, JSON_THROW_ON_ERROR);
+
+    exit();
+}
+
+
+function redirectUsers($type, $message, $status = 422)
+{
+    if (($_GET["format"] ?? "") === "json") {
+        $success = $type === "success";
+
+        sendJson([
+            "success" => $success,
+            "message" => $message
+        ], $success ? 200 : $status);
+    }
+
     $_SESSION[$type] = $message;
 
     header("Location: admin_users.php");
+
     exit();
 }
 
@@ -32,18 +54,15 @@ function getInput($name)
 
 function validateFullName($fullName)
 {
-    if ($fullName == "")
-    {
+    if ($fullName == "") {
         return "Full name is required.";
     }
 
-    if (strlen($fullName) > 120)
-    {
+    if (strlen($fullName) > 120) {
         return "Full name is too long.";
     }
 
-    if (!preg_match("/^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/", $fullName))
-    {
+    if (!preg_match("/^[A-Za-z]+(?:[ .'-][A-Za-z]+)*$/", $fullName)) {
         return "Enter a valid full name.";
     }
 
@@ -53,8 +72,7 @@ function validateFullName($fullName)
 
 function validatePhone($phone)
 {
-    if (!preg_match("/^01[3-9][0-9]{8}$/", $phone))
-    {
+    if (!preg_match("/^01[3-9][0-9]{8}$/", $phone)) {
         return "Enter a valid Bangladeshi phone number.";
     }
 
@@ -64,8 +82,7 @@ function validatePhone($phone)
 
 function validateUsername($username)
 {
-    if (!preg_match("/^[A-Za-z0-9_]{4,20}$/", $username))
-    {
+    if (!preg_match("/^[A-Za-z0-9_]{4,20}$/", $username)) {
         return "Username must contain 4-20 letters, numbers or underscores.";
     }
 
@@ -73,25 +90,26 @@ function validateUsername($username)
 }
 
 
-if ($_SERVER["REQUEST_METHOD"] === "POST")
-{
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $token = $_POST["csrf_token"] ?? "";
 
-    if (!is_string($token) ||
-        !hash_equals($_SESSION["csrf_token"], $token))
-    {
-        http_response_code(403);
-        exit("Invalid request. Please refresh the page.");
+    if (
+        !is_string($token) ||
+        !hash_equals($_SESSION["csrf_token"], $token)
+    ) {
+        redirectUsers(
+            "error",
+            "Invalid request. Please refresh the page.",
+            403
+        );
     }
 
     $action = getInput("action");
 
-    try
-    {
+    try {
         // CREATE USER
 
-        if ($action === "create")
-        {
+        if ($action === "create") {
             $fullName = getInput("fullName");
             $username = getInput("username");
             $phone = getInput("phone");
@@ -102,22 +120,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
             $error = validateFullName($fullName);
 
-            if ($error != "")
-            {
+            if ($error != "") {
                 redirectUsers("error", $error);
             }
 
             $error = validateUsername($username);
 
-            if ($error != "")
-            {
+            if ($error != "") {
                 redirectUsers("error", $error);
             }
 
             $error = validatePhone($phone);
 
-            if ($error != "")
-            {
+            if ($error != "") {
                 redirectUsers("error", $error);
             }
 
@@ -128,29 +143,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
                 "accountant"
             ];
 
-            if (!in_array($role, $allowedRoles, true))
-            {
+            if (!in_array($role, $allowedRoles, true)) {
                 redirectUsers("error", "Invalid user role.");
             }
 
-            if (!is_string($password) ||
+            if (
+                !is_string($password) ||
                 strlen(trim($password)) < 6 ||
                 strlen($password) > 72 ||
-                strpos($password, "\0") !== false)
-            {
+                strpos($password, "\0") !== false
+            ) {
                 redirectUsers(
                     "error",
                     "Password must contain 6-72 bytes."
                 );
             }
 
-            if (!in_array($status, ["active", "inactive"], true))
-            {
+            if (!in_array($status, ["active", "inactive"], true)) {
                 redirectUsers("error", "Invalid account status.");
             }
 
-            if ($userModel->usernameExists($username))
-            {
+            if ($userModel->usernameExists($username)) {
                 redirectUsers("error", "Username already exists.");
             }
 
@@ -174,23 +187,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
         // VALIDATE USER ID
 
-        if (in_array($action, ["edit", "activate", "deactivate"], true))
-        {
+        if (in_array($action, ["edit", "activate", "deactivate"], true)) {
             $userId = filter_var(
                 getInput("userId"),
                 FILTER_VALIDATE_INT,
                 ["options" => ["min_range" => 1]]
             );
 
-            if (!$userId)
-            {
+            if (!$userId) {
                 redirectUsers("error", "Invalid user ID.");
             }
 
             $user = $userModel->getUserById($userId);
 
-            if (!$user)
-            {
+            if (!$user) {
                 redirectUsers("error", "User not found.");
             }
         }
@@ -198,22 +208,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
         // EDIT USER
 
-        if ($action === "edit")
-        {
+        if ($action === "edit") {
             $fullName = getInput("fullName");
             $phone = getInput("phone");
 
             $error = validateFullName($fullName);
 
-            if ($error != "")
-            {
+            if ($error != "") {
                 redirectUsers("error", $error);
             }
 
             $error = validatePhone($phone);
 
-            if ($error != "")
-            {
+            if ($error != "") {
                 redirectUsers("error", $error);
             }
 
@@ -232,10 +239,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
         // DEACTIVATE USER
 
-        if ($action === "deactivate")
-        {
-            if ($userId === (int) $_SESSION["user_id"])
-            {
+        if ($action === "deactivate") {
+            if ($userId === (int) $_SESSION["user_id"]) {
                 redirectUsers(
                     "error",
                     "You cannot deactivate your own account."
@@ -253,8 +258,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
 
         // ACTIVATE USER
 
-        if ($action === "activate")
-        {
+        if ($action === "activate") {
             $userModel->updateUserStatus($userId, 1);
 
             redirectUsers(
@@ -264,47 +268,42 @@ if ($_SERVER["REQUEST_METHOD"] === "POST")
         }
 
         redirectUsers("error", "Invalid action.");
-    }
-    catch (mysqli_sql_exception $e)
-    {
+    } catch (mysqli_sql_exception $e) {
         error_log($e->getMessage());
 
-        if ($e->getCode() == 1062)
-        {
+        if ($e->getCode() == 1062) {
             redirectUsers("error", "Username already exists.");
         }
 
         redirectUsers(
             "error",
-            "Database operation failed."
+            "Database operation failed.",
+            500
         );
     }
 }
 
 
-// FETCH ALL USERS
+// FETCH ALL USERS USING AJAX
 
-$users = $userModel->getAllUsers();
+if (
+    $_SERVER["REQUEST_METHOD"] === "GET" &&
+    ($_GET["format"] ?? "") === "json"
+) {
+    try {
+        sendJson($userModel->getAllUsers());
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+
+        sendJson([
+            "success" => false,
+            "message" => "Could not load users."
+        ], 500);
+    }
+}
 
 $success = $_SESSION["success"] ?? "";
 $error = $_SESSION["error"] ?? "";
 
 unset($_SESSION["success"]);
 unset($_SESSION["error"]);
-
-
-function getInitials($name)
-{
-    $words = explode(" ", trim($name));
-
-    $initials = strtoupper(substr($words[0], 0, 1));
-
-    if (count($words) > 1)
-    {
-        $initials .= strtoupper(
-            substr(end($words), 0, 1)
-        );
-    }
-
-    return $initials;
-}

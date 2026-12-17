@@ -3,17 +3,14 @@ const createUserModal = document.querySelector("#createUserModal");
 const createClose = document.querySelector("#create-close");
 const userCancel = document.querySelector("#user-cancel");
 const editUserModal = document.querySelector("#editUserModal");
-const editBtn = document.querySelectorAll(".edit-btn");
 const editCancel = document.querySelector("#edit-cancel");
 const editClose = document.querySelector("#edit-close");
-const deactivateBtn = document.querySelectorAll(".deactivate");
 const deactivateUserModal = document.querySelector("#deactivateUserModal");
 const deactivateCancel = document.querySelector("#deactivate-cancel");
 const createUserButton = document.querySelector("#createUserButton");
 const saveUserButton = document.querySelector("#saveUserButton");
 const deactivateUserButton = document.querySelector("#deactivateUserButton");
 const activateUserModal = document.querySelector("#activateUserModal");
-const activateBtn = document.querySelectorAll(".activate");
 const activateCancel = document.querySelector("#activate-cancel");
 const activateUserButton = document.querySelector("#activateUserButton");
 
@@ -131,89 +128,373 @@ userCancel.addEventListener("click", () => {
 });
 
 // EDIT USER MODAL
+// USER DIRECTORY ELEMENTS
 
-editBtn.forEach((button) => {
-  button.addEventListener("click", () => {
-    const row = button.closest("tr");
+const byId = (id) => document.getElementById(id);
 
-    document.getElementById("editUserId").value = row.dataset.id;
+const tableBody = byId("usersTableBody");
 
-    document.getElementById("editFullName").value = row.dataset.name;
+const message = byId("userMessage");
 
-    document.getElementById("editPhone").value = row.dataset.phone;
+const refresh = byId("refreshUsers");
 
-    document.getElementById("editUsername").value = row.dataset.username;
+const searchUser = byId("searchUser");
 
-    document.getElementById("editRole").value = row.dataset.role;
+const roleFilter = byId("roleFilter");
 
-    editUserModal.querySelectorAll(".error").forEach((error) => {
-      error.textContent = "";
+const statusFilter = byId("statusFilter");
+
+const directoryCount = byId("directoryCount");
+
+const usersEmptyState = byId("usersEmptyState");
+
+const clearUserFilters = byId("clearUserFilters");
+
+const endpoint = "admin_users.php?format=json";
+
+let pendingGet;
+
+// REUSABLE AJAX FUNCTION
+
+function request(method, data, done, fail) {
+  const xhr = new XMLHttpRequest();
+
+  xhr.open(method, endpoint, true);
+
+  xhr.timeout = 15000;
+
+  xhr.onerror = function () {
+    fail();
+  };
+
+  xhr.ontimeout = function () {
+    fail();
+  };
+
+  xhr.onload = function () {
+    let result;
+
+    try {
+      result = JSON.parse(xhr.responseText);
+    } catch (error) {
+      fail();
+
+      return;
+    }
+
+    if (xhr.status !== 200 || result.success === false) {
+      fail(result.message);
+
+      return;
+    }
+
+    done(result);
+  };
+
+  xhr.send(data);
+
+  return xhr;
+}
+
+// FETCH USERS USING AJAX GET
+
+function loadUsers() {
+  if (pendingGet) {
+    pendingGet.abort();
+  }
+
+  refresh.disabled = true;
+
+  directoryCount.textContent = "Loading users...";
+
+  pendingGet = request(
+    "GET",
+
+    null,
+
+    function (users) {
+      refresh.disabled = false;
+
+      showUsers(users);
+    },
+
+    function () {
+      refresh.disabled = false;
+
+      directoryCount.textContent = "Refresh failed. Retry or sign in again.";
+    },
+  );
+}
+
+// CAPITALIZE FIRST LETTER
+
+function label(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// DISPLAY USERS
+
+function showUsers(users) {
+  tableBody.replaceChildren();
+
+  users.forEach(function (user) {
+    const row = tableBody.insertRow();
+
+    const status = Number(user.is_active) === 1 ? "active" : "inactive";
+
+    const name = user.full_name;
+
+    const role = user.role;
+
+    // STORE DATA FOR SEARCH AND FILTER
+
+    row.dataset.name = name;
+
+    row.dataset.username = user.username;
+
+    row.dataset.role = role;
+
+    row.dataset.status = status;
+
+    // CREATE TABLE STRUCTURE
+
+    row.innerHTML = `
+      <td>
+        <div class="name-box">
+          <span class="user-avatar"></span>
+          <span class="full-name"></span>
+        </div>
+      </td>
+
+      <td class="username-text"></td>
+
+      <td class="phone-text"></td>
+
+      <td>
+        <span class="role"></span>
+      </td>
+
+      <td>
+        <span class="status"></span>
+      </td>
+
+      <td>
+        <div class="action-box">
+          <button type="button" class="edit-btn">
+            Edit
+          </button>
+        </div>
+      </td>
+    `;
+
+    // GENERATE INITIALS
+
+    const words = name.trim().split(/\s+/);
+
+    let initials = words[0].charAt(0);
+
+    if (words.length > 1) {
+      initials += words[words.length - 1].charAt(0);
+    }
+
+    // USER AVATAR
+
+    const avatar = row.querySelector(".user-avatar");
+
+    avatar.textContent = initials.toUpperCase();
+
+    avatar.classList.add(status === "active" ? role : "inactive");
+
+    // USER INFORMATION
+
+    row.querySelector(".full-name").textContent = name;
+
+    row.querySelector(".username-text").textContent = user.username;
+
+    row.querySelector(".phone-text").textContent = user.phone;
+
+    // ROLE BADGE
+
+    const roleBadge = row.querySelector(".role");
+
+    roleBadge.classList.add(role);
+
+    roleBadge.textContent = label(role);
+
+    // STATUS BADGE
+
+    const statusBadge = row.querySelector(".status");
+
+    statusBadge.classList.add(status);
+
+    statusBadge.textContent = label(status);
+
+    // EDIT USER MODAL
+
+    const editButton = row.querySelector(".edit-btn");
+
+    editButton.addEventListener("click", function () {
+      byId("editUserId").value = user.id;
+
+      byId("editFullName").value = user.full_name;
+
+      byId("editUsername").value = user.username;
+
+      byId("editPhone").value = user.phone;
+
+      byId("editRole").value = user.role;
+
+      editUserModal.querySelectorAll(".error").forEach(function (error) {
+        error.textContent = "";
+      });
+
+      editUserModal.classList.add("um-show");
     });
 
-    editUserModal.classList.add("um-show");
-  });
-});
+    // PREVENT SELF-DEACTIVATION
 
-editCancel.addEventListener("click", () => {
+    if (String(user.id) === tableBody.dataset.self) {
+      return;
+    }
+
+    // ACTIVATE AND DEACTIVATE BUTTON
+
+    const action = status === "active" ? "deactivate" : "activate";
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+
+    button.className = action;
+
+    button.textContent = label(action);
+
+    button.addEventListener("click", function () {
+      byId(action + "UserId").value = user.id;
+
+      byId(action + "UserName").textContent = user.full_name;
+
+      byId(action + "UserModal").classList.add("um-show");
+    });
+
+    row.querySelector(".action-box").append(button);
+  });
+
+  filterUsers();
+}
+
+// EDIT USER MODAL CLOSE
+
+editCancel.addEventListener("click", function () {
   editUserModal.classList.remove("um-show");
 });
 
-editClose.addEventListener("click", () => {
+editClose.addEventListener("click", function () {
   editUserModal.classList.remove("um-show");
 });
 
-// DEACTIVATE USER MODAL
+// ACTIVATE USER MODAL CLOSE
 
-deactivateBtn.forEach((button) => {
-  button.addEventListener("click", () => {
-    const row = button.closest("tr");
-
-    document.getElementById("deactivateUserId").value = row.dataset.id;
-
-    document.getElementById("deactivateUserName").textContent =
-      row.dataset.name;
-
-    deactivateUserModal.classList.add("um-show");
-  });
-});
-
-deactivateCancel.addEventListener("click", () => {
-  deactivateUserModal.classList.remove("um-show");
-});
-
-// ACTIVATE USER MODAL
-
-activateBtn.forEach((button) => {
-  button.addEventListener("click", () => {
-    const row = button.closest("tr");
-
-    document.getElementById("activateUserId").value = row.dataset.id;
-
-    document.getElementById("activateUserName").textContent = row.dataset.name;
-
-    activateUserModal.classList.add("um-show");
-  });
-});
-
-activateCancel.addEventListener("click", () => {
+activateCancel.addEventListener("click", function () {
   activateUserModal.classList.remove("um-show");
 });
 
+// DEACTIVATE USER MODAL CLOSE
+
+deactivateCancel.addEventListener("click", function () {
+  deactivateUserModal.classList.remove("um-show");
+});
+
+// AJAX POST FOR ALL USER FORMS
+
+document.querySelectorAll(".um-modal form").forEach(function (form) {
+  const modal = form.closest(".um-modal");
+
+  const error = document.createElement("p");
+
+  error.className = "error";
+
+  error.setAttribute("role", "alert");
+
+  form.querySelector(".um-modal-footer").before(error);
+
+  let saving = false;
+
+  // FORM SUBMISSION
+
+  form.addEventListener("submit", function (event) {
+    if (event.defaultPrevented || saving) {
+      event.preventDefault();
+
+      return;
+    }
+
+    event.preventDefault();
+
+    const data = new FormData(form);
+
+    error.textContent = "";
+
+    message.textContent = "";
+
+    saving = true;
+
+    // DISABLE BUTTONS DURING REQUEST
+
+    const buttons = form.querySelectorAll("button");
+
+    buttons.forEach(function (button) {
+      button.disabled = true;
+    });
+
+    // ENABLE BUTTONS AFTER REQUEST
+
+    function unlock() {
+      saving = false;
+
+      buttons.forEach(function (button) {
+        button.disabled = false;
+      });
+    }
+
+    // SEND POST REQUEST
+
+    request(
+      "POST",
+
+      data,
+
+      function (result) {
+        unlock();
+
+        modal.classList.remove("um-show");
+
+        form.reset();
+
+        message.textContent = result.message;
+
+        loadUsers();
+      },
+
+      function (reason) {
+        unlock();
+
+        error.textContent =
+          reason || "Save unconfirmed. Refresh the list before retrying.";
+      },
+    );
+  });
+
+  // CLEAR SERVER ERRORS WHEN MODAL CLOSES
+
+  form.querySelectorAll('button[type="button"]').forEach(function (button) {
+    button.addEventListener("click", function () {
+      error.textContent = "";
+    });
+  });
+});
+
 // SEARCH AND FILTER
-
-const searchUser = document.getElementById("searchUser");
-
-const roleFilter = document.getElementById("roleFilter");
-
-const statusFilter = document.getElementById("statusFilter");
-
-const directoryCount = document.getElementById("directoryCount");
-
-const usersEmptyState = document.getElementById("usersEmptyState");
-
-const clearUserFilters = document.getElementById("clearUserFilters");
-
-const userRows = document.querySelectorAll("#usersTableBody tr");
 
 function filterUsers() {
   const search = searchUser.value.trim().toLowerCase();
@@ -222,9 +503,11 @@ function filterUsers() {
 
   const selectedStatus = statusFilter.value;
 
+  const userRows = tableBody.querySelectorAll("tr");
+
   let count = 0;
 
-  userRows.forEach((row) => {
+  userRows.forEach(function (row) {
     const name = row.dataset.name.toLowerCase();
 
     const username = row.dataset.username.toLowerCase();
@@ -257,13 +540,17 @@ function filterUsers() {
   }
 }
 
+// SEARCH AND FILTER EVENTS
+
 searchUser.addEventListener("input", filterUsers);
 
 roleFilter.addEventListener("change", filterUsers);
 
 statusFilter.addEventListener("change", filterUsers);
 
-clearUserFilters.addEventListener("click", () => {
+// CLEAR FILTERS
+
+clearUserFilters.addEventListener("click", function () {
   searchUser.value = "";
 
   roleFilter.value = "";
@@ -273,4 +560,10 @@ clearUserFilters.addEventListener("click", () => {
   filterUsers();
 });
 
-filterUsers();
+// MANUAL REFRESH
+
+refresh.addEventListener("click", loadUsers);
+
+// INITIAL DATA FETCH
+
+loadUsers();

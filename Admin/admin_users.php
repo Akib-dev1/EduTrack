@@ -101,6 +101,12 @@ require_once __DIR__ . "/Controller/UserController.php";
         </p>
 
       <?php } ?>
+
+      <p
+        id="userMessage"
+        role="status"
+        style="color: green; margin-bottom: 15px;">
+      </p>
       <!-- Directory Filters -->
       <div class="filter-box">
         <div class="search-box">
@@ -123,8 +129,16 @@ require_once __DIR__ . "/Controller/UserController.php";
           <option value="inactive">Inactive</option>
         </select>
         <p class="directory-text" id="directoryCount">
-          Showing <?= count($users) ?> directory records
+          Loading users...
         </p>
+
+        <button
+          type="button"
+          id="refreshUsers"
+          class="um-button um-button-light">
+          <i class="fa-solid fa-rotate-right"></i>
+          Refresh
+        </button>
       </div>
 
       <!-- Users Table -->
@@ -141,75 +155,50 @@ require_once __DIR__ . "/Controller/UserController.php";
                 <th scope="col" class="action-heading">Actions</th>
               </tr>
             </thead>
-            <tbody id="usersTableBody">
-              <?php foreach ($users as $user) { ?>
-                <?php
-                $status = $user["is_active"] == 1
-                  ? "active"
-                  : "inactive";
-                $avatarClass = $user["is_active"] == 1
-                  ? $user["role"]
-                  : "inactive";
-                ?>
-                <tr
-                  data-id="<?= $user["id"] ?>"
-                  data-name="<?= htmlspecialchars($user["full_name"]) ?>"
-                  data-username="<?= htmlspecialchars($user["username"]) ?>"
-                  data-phone="<?= htmlspecialchars($user["phone"]) ?>"
-                  data-role="<?= htmlspecialchars($user["role"]) ?>"
-                  data-status="<?= $status ?>">
-                  <td>
-                    <div class="name-box">
-                      <span class="user-avatar <?= htmlspecialchars($avatarClass) ?>">
-                        <?= htmlspecialchars(getInitials($user["full_name"])) ?>
-                      </span>
-                      <span>
-                        <?= htmlspecialchars($user["full_name"]) ?>
-                      </span>
-                    </div>
-                  </td>
-                  <td class="username-text">
-                    <?= htmlspecialchars($user["username"]) ?>
-                  </td>
-                  <td class="phone-text">
-                    <?= htmlspecialchars($user["phone"]) ?>
-                  </td>
-                  <td>
-                    <span class="role <?= htmlspecialchars($user["role"]) ?>">
-                      <?= htmlspecialchars(ucfirst($user["role"])) ?>
-                    </span>
-                  </td>
-                  <td>
-                    <span class="status <?= $status ?>">
-                      <?= ucfirst($status) ?>
-                    </span>
-                  </td>
-                  <td>
-                    <div class="action-box">
-                      <button type="button" class="edit-btn">
-                        Edit
-                      </button>
-                      <?php if ($user["id"] != $_SESSION["user_id"]) { ?>
-                        <?php if ($user["is_active"] == 1) { ?>
-                          <button
-                            type="button"
-                            class="deactivate">
-                            Deactivate
-                          </button>
-                        <?php } else { ?>
-                          <button
-                            type="button"
-                            class="activate">
-                            Activate
-                          </button>
-                        <?php } ?>
-                      <?php } ?>
-                    </div>
-                  </td>
-                </tr>
-              <?php } ?>
+            <tbody
+              id="usersTableBody"
+              data-self="<?= (int) $_SESSION["user_id"] ?>">
             </tbody>
           </table>
+          <template id="userRow">
+            <tr>
+              <td>
+                <div class="name-box">
+                  <span class="user-avatar"></span>
+                  <span class="full-name"></span>
+                </div>
+              </td>
+
+              <td class="username-text"></td>
+
+              <td class="phone-text"></td>
+
+              <td>
+                <span class="role"></span>
+              </td>
+
+              <td>
+                <span class="status"></span>
+              </td>
+
+              <td>
+                <div class="action-box">
+
+                  <button
+                    type="button"
+                    class="edit-btn">
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    class="toggle-btn">
+                  </button>
+
+                </div>
+              </td>
+            </tr>
+          </template>
         </div>
         <!-- Empty Table Design -->
         <div id="usersEmptyState" class="um-empty-state um-hidden">
