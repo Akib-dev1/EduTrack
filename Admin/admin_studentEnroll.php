@@ -11,7 +11,7 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin | Student Enrollment</title>
     <link rel="stylesheet" href="CSS/admin.css" />
-    <link rel="stylesheet" href="CSS/admin_enrollment.css" />
+    <link rel="stylesheet" href="CSS/admin_enrollment.css?v=3" />
     <script
       src="https://kit.fontawesome.com/2f2e6479ad.js"
       crossorigin="anonymous"
@@ -71,7 +71,7 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
           <div class="user-logo">AU</div>
           <div class="logo-text">
             <h4><?= htmlspecialchars($_SESSION["full_name"]) ?></h4>
-            <p>Main Campus</p>
+            <p>Administrator</p>
           </div>
         </div>
       </header>
@@ -89,7 +89,7 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
 
           <button type="button" class="en-primary-button" id="openEnroll" disabled>
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            Enroll Student
+            Enroll Students
           </button>
         </div>
 
@@ -228,7 +228,9 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
                 <td>
                   <div class="en-actions">
                     <button type="button" class="en-edit-button">Edit Dates</button>
+                    <button type="button" class="en-transfer-button">Change Batch</button>
                     <button type="button" class="en-end-button">End Enrollment</button>
+                    <button type="button" class="en-cancel-button">Cancel Enrollment</button>
                   </div>
                 </td>
               </tr>
@@ -245,53 +247,69 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
         <input type="hidden" name="action" id="enrollAction" value="enroll" />
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
         <div class="en-modal-top">
-          <h3><i class="fa-solid fa-user-plus"></i> Enroll Student</h3>
+          <h3><i class="fa-solid fa-user-plus"></i> Enroll Students</h3>
           <button type="button" class="en-close" id="enroll-close">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
         <div class="en-modal-body">
-          <div class="en-field">
-            <label for="enrollStudent">Select Student</label>
-            <select id="enrollStudent" name="enrollStudent" required>
-              <option value="" selected disabled>Select student</option>
-            </select>
-          </div>
-
-          <div class="en-field">
-            <label for="enrollBatch">Select Batch</label>
-            <select id="enrollBatch" name="enrollBatch" required>
-              <option value="" selected disabled>Select batch</option>
-            </select>
-          </div>
-
-          <div class="en-field-row">
+          <div class="en-placement">
             <div class="en-field">
-              <label for="enrollStart">Start Month</label>
-              <input id="enrollStart" name="enrollStart" required type="month" min="1000-01" max="9999-12" />
+              <label for="enrollBatch">Batch</label>
+              <select id="enrollBatch" name="enrollBatch" required>
+                <option value="" selected disabled>Select batch</option>
+              </select>
             </div>
 
-            <div class="en-field">
-              <label for="enrollEnd"
-                >End Month <span class="en-optional">(optional)</span></label
-              >
-              <input id="enrollEnd" name="enrollEnd" type="month" min="1000-01" max="9999-12" />
-              <p class="en-hint">
-                The end month is included. Leave blank for ongoing enrollment.
-              </p>
+            <div class="en-field-row">
+              <div class="en-field">
+                <label for="enrollStart">Start Month</label>
+                <input id="enrollStart" name="enrollStart" required type="month" min="1000-01" max="9999-12" />
+              </div>
+
+              <div class="en-field">
+                <label for="enrollEnd"
+                  >End Month <span class="en-optional">(optional)</span></label
+                >
+                <input id="enrollEnd" name="enrollEnd" type="month" min="1000-01" max="9999-12" />
+                <p class="en-hint">
+                  The end month is included. Leave blank for ongoing enrollment.
+                </p>
+              </div>
+            </div>
+
+            <div class="en-fee-box">
+              <i class="fa-solid fa-lock"></i>
+              <div class="en-fee-text">
+                <p class="en-fee-label">Monthly fee per student</p>
+                <p class="en-hint">
+                  All selected students get this fee.
+                </p>
+              </div>
+              <p class="en-fee-amount" id="enrollFee">—</p>
             </div>
           </div>
 
-          <div class="en-fee-box">
-            <i class="fa-solid fa-lock"></i>
-            <div class="en-fee-text">
-              <p class="en-fee-label">Agreed Monthly Fee</p>
-              <p class="en-hint">
-                Fee is copied from the batch and will not change later.
-              </p>
-            </div>
-            <p class="en-fee-amount" id="enrollFee">—</p>
+          <div class="en-field">
+            <span class="en-picker-label">Students</span>
+            <details id="studentPicker" open>
+              <summary id="studentCountLabel">Select students</summary>
+              <input type="search" id="studentSearch" placeholder="Search name or username"
+                aria-label="Find students" />
+              <div class="en-picker-actions">
+                <button type="button" id="selectVisible">Select visible</button>
+                <button type="button" id="clearStudents">Clear selection</button>
+              </div>
+              <div id="studentList"></div>
+              <p class="en-hint" id="studentListMessage"></p>
+            </details>
+            <template id="studentOption">
+              <label class="en-student-option">
+                <input type="checkbox" name="enrollStudent[]" />
+                <span></span>
+              </label>
+            </template>
           </div>
         </div>
 
@@ -401,12 +419,47 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
       </form>
     </div>
 
-    <!-- Confirm ending or reopening an enrollment -->
+    <!-- Move a student from the chosen month onward. -->
+    <div id="transferModal" class="en-modal">
+      <form id="transferForm" class="en-modal-box" method="POST" action="admin_studentEnroll.php?format=json">
+        <input type="hidden" name="action" value="transfer" />
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
+        <input type="hidden" name="enrollmentId" id="transferId" />
+        <input type="hidden" name="originalBatch" id="transferOriginal" />
+        <div class="en-modal-top"><h3>Change Batch</h3></div>
+        <div class="en-modal-body">
+          <p id="transferStudent"></p>
+          <div class="en-field">
+            <label for="transferBatch">New Batch</label>
+            <select id="transferBatch" name="enrollBatch" required>
+              <option value="" disabled selected>Select batch</option>
+            </select>
+          </div>
+          <div class="en-field">
+            <label for="transferMonth">First month in the new batch</label>
+            <input type="month" id="transferMonth" name="transferMonth" required />
+            <p class="en-hint" id="transferNote"></p>
+          </div>
+          <div class="en-fee-box">
+            <div class="en-fee-text"><p class="en-fee-label">New monthly fee</p></div>
+            <p class="en-fee-amount" id="transferFee">—</p>
+          </div>
+        </div>
+        <p class="en-alert-error form-error" role="alert"></p>
+        <div class="en-modal-footer">
+          <button type="button" class="en-btn en-btn-light">Cancel</button>
+          <button type="submit" class="en-btn en-btn-dark">Change Batch</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Confirm ending, reopening or canceling an enrollment. -->
     <div id="endEnrollModal" class="en-modal">
       <form id="endEnrollForm" class="en-modal-box" method="POST" action="admin_studentEnroll.php?format=json">
         <input type="hidden" name="action" id="endEnrollAction" value="end" />
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
         <input type="hidden" name="enrollmentId" id="endEnrollId" />
+        <input type="hidden" name="originalBatch" id="cancelOriginal" />
         <div class="en-modal-body en-end-top">
           <div class="en-end-icon">
             <i class="fa-solid fa-triangle-exclamation"></i>
@@ -428,7 +481,7 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
             class="en-btn en-btn-light"
             id="end-enroll-cancel"
           >
-            Cancel
+            Go Back
           </button>
           <button
             type="submit"
@@ -441,6 +494,6 @@ require_once __DIR__ . "/Controller/EnrollmentController.php";
       </form>
     </div>
 
-    <script src="JS/admin_studentEnroll.js"></script>
+    <script src="JS/admin_studentEnroll.js?v=3"></script>
   </body>
 </html>

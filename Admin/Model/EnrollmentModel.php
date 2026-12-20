@@ -1,8 +1,8 @@
 <?php
 
-require_once __DIR__ . "/../../Model/db.php";
+require_once __DIR__ . "/BatchModel.php";
 
-class EnrollmentModel extends Database
+class EnrollmentModel extends BatchModel
 {
     public function getStudents()
     {
@@ -20,9 +20,10 @@ class EnrollmentModel extends Database
     {
         $sql = "SELECT batches.id, batches.name, batches.monthly_fee,
                        batches.status, courses.name AS course_name,
-                       courses.is_active AS course_active
+                       courses.is_active AS course_active, users.is_active AS teacher_active
                 FROM batches
                 JOIN courses ON batches.course_id = courses.id
+                JOIN users ON batches.teacher_id = users.id
                 ORDER BY batches.name";
 
         $result = $this->conn->query($sql);
@@ -74,7 +75,7 @@ class EnrollmentModel extends Database
         return $enrollment;
     }
 
-    // A date change must still cover the student's existing records.
+    // A null start checks for any history before removing or moving the whole enrollment.
     public function hasRecordsOutsideDates($id, $start, $end)
     {
         $sql = "SELECT billing_month AS record_date
@@ -99,7 +100,7 @@ class EnrollmentModel extends Database
             // Compare months so a class on the last day still counts.
             $month = substr($row["record_date"], 0, 7) . "-01";
 
-            if ($month < $start || ($end !== null && $month > $end)) {
+            if ($start === null || $month < $start || ($end !== null && $month > $end)) {
                 return true;
             }
         }
@@ -112,7 +113,9 @@ class EnrollmentModel extends Database
         $sql = "SELECT batches.monthly_fee, batches.capacity
                 FROM batches
                 JOIN courses ON courses.id = batches.course_id
-                WHERE batches.id = ? AND batches.status = 'active'
+                JOIN users ON batches.teacher_id = users.id
+                WHERE users.is_active = 1 AND users.role = 'teacher'
+                AND batches.id = ? AND batches.status = 'active'
                 AND courses.is_active = 1 FOR UPDATE";
 
         $stmt = $this->conn->prepare($sql);
@@ -122,6 +125,19 @@ class EnrollmentModel extends Database
         $stmt->close();
 
         return $batch;
+    }
+
+    public function isActiveStudent($id)
+    {
+        $sql = "SELECT id FROM users
+                WHERE id = ? AND role = 'student' AND is_active = 1 FOR UPDATE";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("i", $id);
+        $stmt->execute();
+        $student = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        return $student !== null;
     }
 
     public function enrollmentExists($studentId, $batchId)
@@ -137,43 +153,6 @@ class EnrollmentModel extends Database
         return $exists;
     }
 
-    public function hasSpace($batchId, $id, $start, $end, $capacity)
-    {
-        if ($capacity === null) {
-            return true;
-        }
-
-        // Ignore the row being edited. Only overlapping months use a seat.
-        $sql = "SELECT start_month, end_month FROM enrollments
-                WHERE batch_id = ? AND id <> ?
-                AND (end_month IS NULL OR end_month >= ?)
-                AND (? IS NULL OR start_month <= ?)
-                ORDER BY start_month";
-
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bind_param("iisss", $batchId, $id, $start, $end, $end);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $stmt->close();
-
-        // At each new start, release seats that ended in earlier months.
-        $seats = [];
-        while ($row = $result->fetch_assoc()) {
-            foreach ($seats as $key => $lastMonth) {
-                if ($lastMonth !== null && $lastMonth < $row["start_month"]) {
-                    unset($seats[$key]);
-                }
-            }
-
-            $seats[] = $row["end_month"];
-            if (count($seats) >= $capacity) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     public function createEnrollment($studentId, $batchId, $start, $end, $fee)
     {
         $sql = "INSERT INTO enrollments
@@ -182,6 +161,23 @@ class EnrollmentModel extends Database
 
         $stmt = $this->conn->prepare($sql);
         $stmt->bind_param("iisss", $studentId, $batchId, $start, $end, $fee);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    public function moveEnrollment($id, $batchId, $fee)
+    {
+        $sql = "UPDATE enrollments SET batch_id = ?, agreed_monthly_fee = ? WHERE id = ?";
+        $stmt = $this->conn->prepare($sql);
+        $stmt->bind_param("isi", $batchId, $fee, $id);
+        $stmt->execute();
+        $stmt->close();
+    }
+
+    public function cancelEnrollment($id)
+    {
+        $stmt = $this->conn->prepare("DELETE FROM enrollments WHERE id = ?");
+        $stmt->bind_param("i", $id);
         $stmt->execute();
         $stmt->close();
     }

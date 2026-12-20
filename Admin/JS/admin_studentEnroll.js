@@ -3,7 +3,11 @@ const message = document.getElementById("enrollmentMessage");
 const search = document.getElementById("enrollment-search");
 const batchFilter = document.getElementById("enrollment-batch");
 const statusFilter = document.getElementById("enrollment-status");
-const studentSelect = document.getElementById("enrollStudent");
+const studentList = document.getElementById("studentList");
+const studentSearch = document.getElementById("studentSearch");
+const transferForm = document.getElementById("transferForm");
+const transferBatch = document.getElementById("transferBatch");
+const transferMonth = document.getElementById("transferMonth");
 const batchSelect = document.getElementById("enrollBatch");
 const enrollForm = document.getElementById("enrollForm");
 const editForm = document.getElementById("editEnrollForm");
@@ -19,7 +23,7 @@ function disableButtons(section, disabled) {
 }
 
 // AJAX GET loads the table and both dropdowns after the page opens or a save succeeds.
-function loadEnrollments() {
+function loadEnrollments(openNew) {
   const page = document.querySelector(".enrollment-page");
   disableButtons(page, true);
   search.disabled = batchFilter.disabled = statusFilter.disabled = true;
@@ -48,6 +52,9 @@ function loadEnrollments() {
 
     disableButtons(page, false);
     search.disabled = batchFilter.disabled = statusFilter.disabled = false;
+    if (openNew) {
+      openEnroll();
+    }
   };
 
   xhr.onerror = showLoadError;
@@ -73,28 +80,90 @@ function fillOptions(students, batches) {
   const selectedBatch = batchFilter.value;
 
   // Keep the first placeholder and remove the old options.
-  studentSelect.options.length = 1;
+  studentList.textContent = "";
   batchSelect.options.length = 1;
   batchFilter.options.length = 1;
 
   students.forEach(function (student) {
-    addOption(studentSelect, student.id, student.full_name + " (" + student.username + ")");
+    const row = document.getElementById("studentOption").content.cloneNode(true);
+    row.querySelector("input").value = student.id;
+    row.querySelector("span").textContent = student.full_name + " (" + student.username + ")";
+    studentList.appendChild(row);
   });
 
   batches.forEach(function (batch) {
     const name = batch.name + " (" + batch.course_name + ")";
     addOption(batchFilter, batch.id, name);
 
-    if (batch.status === "active" && batch.course_active == 1) {
+    if (batch.status === "active" && batch.course_active == 1 && batch.teacher_active == 1) {
       const option = addOption(batchSelect, batch.id, name);
       option.dataset.fee = batch.monthly_fee;
     }
   });
 
   batchFilter.value = selectedBatch;
-  studentSelect.options[0].textContent = students.length ? "Select student" : "No active students";
+  if (batchFilter.selectedIndex < 0) {
+    batchFilter.value = "";
+  }
   batchSelect.options[0].textContent = batchSelect.length > 1 ? "Select batch" : "No active batches";
 }
+
+function showSelection() {
+  const count = studentList.querySelectorAll("input:checked").length;
+  document.getElementById("studentCountLabel").textContent = count ? count + " selected" : "Select students";
+  document.getElementById("saveEnrollButton").textContent = count ? "Enroll (" + count + ")" : "Enroll";
+}
+
+// Searching hides rows but keeps selections from earlier searches.
+function filterStudents() {
+  const keyword = studentSearch.value.trim().toLowerCase();
+  let count = 0;
+  for (const row of studentList.children) {
+    row.hidden = !row.textContent.toLowerCase().includes(keyword);
+    if (!row.hidden) {
+      count++;
+    }
+  }
+  const hint = document.getElementById("studentListMessage");
+  hint.textContent = "";
+  if (count === 0) {
+    hint.textContent = keyword ? "No matching students." : "No active students.";
+  }
+}
+
+function checkExistingStudents() {
+  const existing = [];
+  enrollments.forEach(function (record) {
+    if (String(record.batch_id) === batchSelect.value) {
+      existing.push(String(record.student_id));
+    }
+  });
+
+  for (const box of studentList.querySelectorAll("input")) {
+    box.disabled = existing.includes(box.value);
+    if (box.disabled) {
+      box.checked = false;
+    }
+  }
+  showSelection();
+}
+
+studentSearch.oninput = filterStudents;
+studentList.onchange = showSelection;
+document.getElementById("selectVisible").onclick = function () {
+  for (const box of studentList.querySelectorAll("input")) {
+    if (!box.disabled && !box.parentElement.hidden) {
+      box.checked = true;
+    }
+  }
+  showSelection();
+};
+document.getElementById("clearStudents").onclick = function () {
+  for (const box of studentList.querySelectorAll("input")) {
+    box.checked = false;
+  }
+  showSelection();
+};
 
 function showFee(amount) {
   const fee = Number(amount);
@@ -202,7 +271,7 @@ function showEnrollments() {
 
   const footer = document.getElementById("recordCount");
   if (enrollments.length === 0) {
-    footer.textContent = "No enrollments yet. Select Enroll Student to get started.";
+    footer.textContent = "No enrollments yet. Select Enroll Students to get started.";
   } else if (count === 0) {
     footer.textContent = "No enrollments match your search or filters.";
   } else {
@@ -234,6 +303,13 @@ function addRow(record, status) {
     openEdit(record);
   };
 
+  row.querySelector(".en-transfer-button").onclick = function () {
+    openTransfer(record);
+  };
+  row.querySelector(".en-cancel-button").onclick = function () {
+    openConfirmation(record, "cancel");
+  };
+
   const button = row.querySelector(".en-end-button");
 
   if (status === "ended") {
@@ -260,12 +336,55 @@ function openForm(form) {
 
 function openEnroll() {
   openForm(enrollForm);
+  document.getElementById("studentPicker").open = true;
+  document.getElementById("enrollStart").value = currentMonth.slice(0, 7);
+  checkExistingStudents();
+  filterStudents();
   document.getElementById("enrollFee").textContent = "—";
 }
 
 batchSelect.onchange = function () {
   const option = batchSelect.options[batchSelect.selectedIndex];
   document.getElementById("enrollFee").textContent = showFee(option.dataset.fee);
+  checkExistingStudents();
+};
+
+function openTransfer(record) {
+  openForm(transferForm);
+  document.getElementById("transferId").value = record.id;
+  document.getElementById("transferOriginal").value = record.batch_id;
+  document.getElementById("transferStudent").textContent = record.full_name + " · " + record.batch_name;
+  document.getElementById("transferFee").textContent = "—";
+
+  transferBatch.options.length = 1;
+  for (const option of batchSelect.options) {
+    if (option.value && option.value !== String(record.batch_id)) {
+      transferBatch.appendChild(option.cloneNode(true));
+    }
+  }
+  transferBatch.options[0].textContent = transferBatch.length > 1 ? "Select batch" : "No other active batches";
+  transferBatch.value = "";
+
+  transferMonth.min = record.start_month.slice(0, 7);
+  transferMonth.max = record.end_month ? record.end_month.slice(0, 7) : "9999-12";
+  const month = currentMonth.slice(0, 7);
+  transferMonth.value = month < transferMonth.min || month > transferMonth.max ? transferMonth.min : month;
+  showTransferNote();
+}
+
+function showTransferNote() {
+  const note = document.getElementById("transferNote");
+  if (transferMonth.value === transferMonth.min) {
+    note.textContent = "This replaces the original batch and fee for the whole enrollment.";
+  } else {
+    note.textContent = "Earlier months stay in the original batch at the original fee.";
+  }
+}
+
+transferMonth.onchange = showTransferNote;
+transferBatch.onchange = function () {
+  const option = transferBatch.options[transferBatch.selectedIndex];
+  document.getElementById("transferFee").textContent = showFee(option.dataset.fee);
 };
 
 function openEdit(record) {
@@ -290,7 +409,15 @@ function openConfirmation(record, status) {
   const detail = document.getElementById("confirmMessage");
   const button = document.getElementById("confirmEndButton");
 
-  if (status === "ended") {
+  if (status === "cancel") {
+    action.value = "cancel";
+    document.getElementById("cancelOriginal").value = record.batch_id;
+    title.textContent = "Cancel this enrollment?";
+    detail.textContent = "This permanently removes the enrollment and its billing period. " +
+      "Use End Enrollment to keep past months. Cancellation cannot be undone.";
+    button.textContent = "Cancel Enrollment";
+    button.className = "en-btn en-btn-danger";
+  } else if (status === "ended") {
     action.value = "reenroll";
     title.textContent = "Re-enroll this student?";
     detail.textContent = "This removes the " + showMonth(record.end_month) +
@@ -321,8 +448,14 @@ function saveEnrollment(event) {
 
   const data = new FormData(form);
   if (form === enrollForm) {
+    if (!studentList.querySelector("input:checked")) {
+      error.textContent = "Select at least one student.";
+      return;
+    }
     // PHP compares this preview with the latest batch fee before saving.
     data.append("previewFee", batchSelect.options[batchSelect.selectedIndex].dataset.fee);
+  } else if (form === transferForm) {
+    data.append("previewFee", transferBatch.options[transferBatch.selectedIndex].dataset.fee);
   }
 
   const start = data.get("enrollStart");
@@ -375,14 +508,16 @@ batchFilter.onchange = showEnrollments;
 statusFilter.onchange = showEnrollments;
 document.getElementById("openEnroll").onclick = openEnroll;
 
-document.querySelectorAll('.en-modal button[type="button"]').forEach(function (button) {
+document.querySelectorAll('.en-modal .en-close, .en-modal-footer button[type="button"]').forEach(function (button) {
   button.onclick = function () {
     button.closest(".en-modal").classList.remove("open");
   };
 });
 
 enrollForm.onsubmit = saveEnrollment;
+transferForm.onsubmit = saveEnrollment;
 editForm.onsubmit = saveEnrollment;
 endForm.onsubmit = saveEnrollment;
 
-loadEnrollments();
+// Open the form once when arriving from New Enrollment on the dashboard.
+loadEnrollments(window.location.hash === "#new");

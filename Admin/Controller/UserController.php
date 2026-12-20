@@ -1,11 +1,11 @@
 <?php
 
 require_once __DIR__ . "/../../Controller/AuthController.php";
-require_once __DIR__ . "/../../Model/UserModel.php";
+require_once __DIR__ . "/../Model/AdminUserModel.php";
 
 checkAuth("admin");
 
-$userModel = new UserModel();
+$userModel = new AdminUserModel();
 
 if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
@@ -187,7 +187,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         // VALIDATE USER ID
 
-        if (in_array($action, ["edit", "activate", "deactivate"], true)) {
+        if (in_array($action, ["edit", "activate", "deactivate", "delete"], true)) {
             $userId = filter_var(
                 getInput("userId"),
                 FILTER_VALIDATE_INT,
@@ -237,6 +237,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
 
+        if ($action === "delete") {
+            if ($userId === (int) $_SESSION["user_id"]) {
+                redirectUsers("error", "You cannot delete your own account.");
+            }
+
+            $userModel->deleteUser($userId);
+            redirectUsers("success", "User deleted successfully.");
+        }
+
         // DEACTIVATE USER
 
         if ($action === "deactivate") {
@@ -269,6 +278,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         redirectUsers("error", "Invalid action.");
     } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() == 1451) {
+            redirectUsers("error", "This user has linked records. Deactivate the account to keep its history.", 409);
+        }
+
         error_log($e->getMessage());
 
         if ($e->getCode() == 1062) {

@@ -12,7 +12,7 @@ require_once __DIR__ . "/Controller/UserController.php";
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin | User Management</title>
   <link rel="stylesheet" href="CSS/admin.css" />
-  <link rel="stylesheet" href="CSS/admin_users.css" />
+  <link rel="stylesheet" href="CSS/admin_users.css?v=3" />
   <script
     src="https://kit.fontawesome.com/2f2e6479ad.js"
     crossorigin="anonymous"></script>
@@ -64,7 +64,7 @@ require_once __DIR__ . "/Controller/UserController.php";
         <div class="user-logo">AU</div>
         <div class="logo-text">
           <h4><?php echo htmlspecialchars($_SESSION["full_name"]); ?></h4>
-          <p>Main Campus</p>
+          <p>Administrator</p>
         </div>
       </div>
     </header>
@@ -157,45 +157,7 @@ require_once __DIR__ . "/Controller/UserController.php";
               data-self="<?= (int) $_SESSION["user_id"] ?>">
             </tbody>
           </table>
-          <template id="userRow">
-            <tr>
-              <td>
-                <div class="name-box">
-                  <span class="user-avatar"></span>
-                  <span class="full-name"></span>
-                </div>
-              </td>
 
-              <td class="username-text"></td>
-
-              <td class="phone-text"></td>
-
-              <td>
-                <span class="role"></span>
-              </td>
-
-              <td>
-                <span class="status"></span>
-              </td>
-
-              <td>
-                <div class="action-box">
-
-                  <button
-                    type="button"
-                    class="edit-btn">
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    class="toggle-btn">
-                  </button>
-
-                </div>
-              </td>
-            </tr>
-          </template>
         </div>
         <!-- Empty Table Design -->
         <div id="usersEmptyState" class="um-empty-state um-hidden">
@@ -483,6 +445,28 @@ require_once __DIR__ . "/Controller/UserController.php";
       </div>
     </form>
   </div>
+  <!-- Delete User Modal -->
+  <div id="deleteUserModal" class="um-modal">
+    <form class="um-modal-box" method="POST" action="admin_users.php">
+      <input type="hidden" name="action" value="delete" />
+      <input type="hidden" name="userId" id="deleteUserId" />
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
+      <div class="um-confirm-body">
+        <div class="um-warning-icon"><i class="fa-solid fa-trash"></i></div>
+        <div>
+          <h3 class="um-confirm-title">Delete this user?</h3>
+          <p class="um-confirm-text">
+            Permanently delete <strong id="deleteUserName"></strong>? This cannot be undone.
+            To keep the account history, use Deactivate instead.
+          </p>
+        </div>
+      </div>
+      <div class="um-modal-footer">
+        <button type="button" id="delete-cancel" class="um-button um-button-light">Cancel</button>
+        <button type="submit" class="um-button um-button-danger">Delete User</button>
+      </div>
+    </form>
+  </div>
   <!-- Activate User Modal -->
   <div id="activateUserModal" class="um-modal">
     <form
@@ -536,7 +520,7 @@ require_once __DIR__ . "/Controller/UserController.php";
       </div>
     </form>
   </div>
-  <script src="JS/admin_users.js"></script>
+  <script src="JS/admin_users.js?v=3"></script>
 </body>
 
 </html>

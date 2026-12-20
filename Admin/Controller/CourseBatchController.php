@@ -6,6 +6,7 @@ require_once __DIR__ . "/../Model/CourseBatchModel.php";
 
 // Week 10. Check the admin session before sending HTML or JSON.
 checkAuth("admin");
+date_default_timezone_set("Asia/Dhaka");
 
 // The hidden token ties a submitted form to this session, just like User Management.
 if (empty($_SESSION["csrf_token"])) {
@@ -45,12 +46,31 @@ try {
         $message = saveCourse($model, $action);
     } elseif ($action === "createBatch" || $action === "editBatch") {
         $message = saveBatch($model, $action);
+    } elseif ($action === "deleteCourse") {
+        if (!$model->deleteCourse(getId("recordId"))) {
+            sendError("Course not found.");
+        }
+        $message = "Course deleted.";
+    } elseif ($action === "deleteBatch") {
+        if (!$model->deleteBatch(getId("recordId"))) {
+            sendError("Batch not found.");
+        }
+        $message = "Batch deleted.";
     } else {
         sendError("Invalid action.");
     }
 
     sendJson(["success" => true, "message" => $message]);
+} catch (InvalidArgumentException $e) {
+    sendError($e->getMessage());
 } catch (mysqli_sql_exception $e) {
+    if ($e->getCode() == 1451) {
+        if ($action === "deleteCourse") {
+            sendError("This course still has batches. You can mark the course inactive.", 409);
+        }
+        sendError("This batch has enrollments or exams. You can mark the batch inactive.", 409);
+    }
+
     error_log($e->getMessage());
     sendError("Database operation failed.", 500);
 }
@@ -137,38 +157,36 @@ function saveCourse($model, $action)
     return "Course updated successfully.";
 }
 
-// Example input is "Sunday, Tuesday: 5:30-6:30 PM".
-function validateSchedule($schedule)
+// Store the separate form fields in the existing schedule_text column.
+function getSchedule()
 {
-    // Split at the first colon only. The times can also contain colons.
-    $parts = explode(":", $schedule, 2);
-
-    if (count($parts) !== 2 || mb_strlen($schedule) > 255) {
-        return "Enter a schedule like Sunday, Tuesday: 5-6 PM.";
+    $days = $_POST["batchDays"] ?? [];
+    $week = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    if (!is_array($days) || count($days) < 1 || count($days) > 7) {
+        sendError("Choose at least one day of the week.");
     }
-
-    $days = explode(",", $parts[0]);
-    $validDays = [
-        "sun", "mon", "tue", "wed", "thu", "fri", "sat",
-        "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
-    ];
 
     foreach ($days as $day) {
-        if (!in_array(strtolower(trim($day)), $validDays, true)) {
-            return "Enter valid weekdays separated by commas.";
+        if (!in_array($day, $week, true)) {
+            sendError("Choose a valid weekday.");
         }
     }
-
-    // Hours run from 1 to 12. Minutes are optional and run from 00 to 59.
-    $time = "(0?[1-9]|1[0-2])(:[0-5][0-9])?";
-    // The u flag lets PHP read the longer dash used in the example rows.
-    $range = "/^$time\s*(AM|PM)?\s*[-–]\s*$time\s*(AM|PM)$/iu";
-
-    if (!preg_match($range, trim($parts[1]))) {
-        return "Enter a time range like 5-6 PM or 5:30-6:30 PM.";
+    if (count(array_unique($days)) !== count($days)) {
+        sendError("Choose each day only once.");
     }
 
-    return "";
+    $start = getInput("startTime");
+    $end = getInput("endTime");
+    $time = "/^([01][0-9]|2[0-3]):[0-5][0-9]$/";
+    if (!preg_match($time, $start) || !preg_match($time, $end)) {
+        sendError("Enter a valid start and end time.");
+    }
+    if ($end <= $start) {
+        sendError("End time must be later than start time.");
+    }
+
+    return implode(", ", $days) . ": " . date("g:i A", strtotime($start)) .
+        " - " . date("g:i A", strtotime($end));
 }
 
 function saveBatch($model, $action)
@@ -176,7 +194,7 @@ function saveBatch($model, $action)
     $name = getInput("batchName");
     $courseId = getId("batchCourse");
     $teacherId = getId("batchTeacher");
-    $schedule = getInput("batchSchedule");
+    $schedule = getSchedule();
     $fee = getInput("batchFee");
     $status = getInput("batchStatus");
 
@@ -184,9 +202,14 @@ function saveBatch($model, $action)
         sendError("Enter a batch name of 1 to 120 characters.");
     }
 
-    $error = validateSchedule($schedule);
-    if ($error !== "") {
-        sendError($error);
+    $capacity = getInput("batchCapacity");
+    if ($capacity === "") {
+        $capacity = null;
+    } else {
+        $capacity = filter_var($capacity, FILTER_VALIDATE_INT);
+        if (!$capacity || $capacity < 1 || $capacity > 2147483647) {
+            sendError("Enter a positive whole number of seats or leave capacity blank.");
+        }
     }
 
     // DECIMAL(12,2) allows 10 digits before the decimal point and 2 after.
@@ -235,10 +258,10 @@ function saveBatch($model, $action)
     }
 
     if ($action === "createBatch") {
-        $model->createBatch($name, $courseId, $teacherId, $schedule, $fee, $status);
+        $model->createBatch($name, $courseId, $teacherId, $schedule, $fee, $status, $capacity);
         return "Batch created successfully.";
     }
 
-    $model->updateBatch($id, $name, $courseId, $teacherId, $schedule, $fee, $status);
+    $model->updateBatch($id, $name, $courseId, $teacherId, $schedule, $fee, $status, $capacity);
     return "Batch updated successfully.";
 }

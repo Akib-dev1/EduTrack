@@ -377,7 +377,17 @@ function showUsers(users) {
       byId(action + "UserModal").classList.add("um-show");
     });
 
-    row.querySelector(".action-box").append(button);
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete-user";
+    deleteButton.textContent = "Delete";
+    deleteButton.onclick = function () {
+      byId("deleteUserId").value = user.id;
+      byId("deleteUserName").textContent = user.full_name + " (" + user.username + ")";
+      byId("deleteUserModal").classList.add("um-show");
+    };
+
+    row.querySelector(".action-box").append(button, deleteButton);
   });
 
   filterUsers();
@@ -404,6 +414,10 @@ activateCancel.addEventListener("click", function () {
 deactivateCancel.addEventListener("click", function () {
   deactivateUserModal.classList.remove("um-show");
 });
+
+byId("delete-cancel").onclick = function () {
+  byId("deleteUserModal").classList.remove("um-show");
+};
 
 // AJAX POST FOR ALL USER FORMS
 

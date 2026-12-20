@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . "/Controller/DashboardController.php";
 ?>
 <!doctype html>
 <html lang="en">
@@ -9,7 +9,7 @@ session_start();
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin | Dashboard</title>
   <link rel="stylesheet" href="CSS/admin.css" />
-  <link rel="stylesheet" href="CSS/admin_dashboard.css" />
+  <link rel="stylesheet" href="CSS/admin_dashboard.css?v=3" />
   <script
     src="https://kit.fontawesome.com/2f2e6479ad.js"
     crossorigin="anonymous"></script>
@@ -47,20 +47,20 @@ session_start();
         </div>
       </div>
     </div>
-    <div class="sidebar-bottom">
-      <button>
+    <form class="sidebar-bottom" action="../Controller/LogoutController.php" method="POST">
+      <button type="submit">
         <i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out
       </button>
-    </div>
+    </form>
   </nav>
   <div class="main-content">
     <header>
       <h4>Operations / <span>Overview</span></h4>
       <div class="user-box">
-        <div class="user-logo">AU</div>
+        <div class="user-logo" id="adminInitials" aria-hidden="true"></div>
         <div class="logo-text">
-          <h4><?php echo htmlspecialchars($_SESSION["full_name"]); ?></h4>
-          <p>Main Campus</p>
+          <h4 id="adminName"><?php echo htmlspecialchars($_SESSION["full_name"]); ?></h4>
+          <p>Administrator</p>
         </div>
       </div>
     </header>
@@ -70,12 +70,12 @@ session_start();
         <div class="page-text">
           <h3 class="heading">Academic Operations</h3>
           <p>
-            Real-time supervision of faculty schedules, student cohorts, and
-            course enrollments.
+            Review this month’s enrollments, attendance, and billing.
           </p>
         </div>
-        <a href="admin_studentEnroll.html"><i class="fa-solid fa-plus"></i>New Enrollment</a>
+        <a href="admin_studentEnroll.php#new"><i class="fa-solid fa-plus"></i>New Enrollment</a>
       </div>
+      <p id="dashboardMessage" role="status">Loading dashboard…</p>
       <!-- Details Card -->
       <div class="detail-card-box">
         <div class="detail-card">
@@ -83,23 +83,23 @@ session_start();
             <h5>Active Students</h5>
             <span><i class="fa-solid fa-user-group"></i></span>
           </div>
-          <p>124</p>
+          <p id="studentCount">—</p>
           <div class="card-footer">
-            <span>+12 this month</span>
+            <span id="enrolledCount">—</span>
             ·
-            <span>96.8% attendance rate</span>
+            <span id="attendanceRate">—</span>
           </div>
         </div>
         <div class="detail-card">
           <div class="card-title">
-            <h5>Faculty Teachers</h5>
+            <h5>Active Teachers</h5>
             <span><i class="fa-brands fa-google-scholar"></i></span>
           </div>
-          <p>8</p>
+          <p id="teacherCount">—</p>
           <div class="card-footer">
-            <span>4 Core Faculties</span>
+            <span id="assignedCount">—</span>
             ·
-            <span>100% active assignments</span>
+            <span id="unassignedCount">—</span>
           </div>
         </div>
         <div class="detail-card">
@@ -107,11 +107,11 @@ session_start();
             <h5>Active Batches</h5>
             <span><i class="fa-solid fa-layer-group"></i></span>
           </div>
-          <p>12</p>
+          <p id="batchCount">—</p>
           <div class="card-footer">
-            <span>9 Weekday</span>
+            <span id="upcomingCount">—</span>
             ·
-            <span>3 Weekend batches</span>
+            <span id="inactiveCount">—</span>
           </div>
         </div>
       </div>
@@ -119,34 +119,35 @@ session_start();
       <div class="summary-box">
         <div class="summary-item">
           <h5>Billing & Revenue</h5>
-          <p>৳ 14.65 Lakh<span> / month</span></p>
+          <p><strong id="monthlyFees">—</strong> <span>billed</span></p>
+          <p><strong id="monthlyPaid">—</strong> <span>paid</span></p>
         </div>
 
         <div class="summary-item">
           <h5>Capacity Occupancy</h5>
           <div class="occupancy-box">
-            <p>88.5%</p>
+            <p id="occupancy">—</p>
             <div class="progress-bar">
-              <span></span>
+              <span id="occupancyBar"></span>
             </div>
           </div>
+          <p><span id="capacityNote"></span></p>
         </div>
 
         <div class="summary-item">
-          <h5>Average Batch Size</h5>
-          <p>24.8<span> students / batch</span></p>
+          <h5>Average Active Batch Size</h5>
+          <p><strong id="averageSize">—</strong><span> students / batch</span></p>
         </div>
-        <p class="campus-text">Main Campus · Spring 2025</p>
+        <p class="summary-month" id="currentMonth">—</p>
       </div>
 
       <!-- Batches Table -->
       <div class="batch-box">
         <div class="batch-top">
           <div class="batch-text">
-            <h4>Active Batches Overview</h4>
+            <h4>Batches Overview</h4>
             <p>
-              Continuous tracking of schedule timings, assigned faculty, and
-              cohort capacity.
+              Enrollment counts for the current month.
             </p>
           </div>
 
@@ -154,15 +155,18 @@ session_start();
             <div class="search-box">
               <i class="fa-solid fa-magnifying-glass"></i>
               <input
-                type="search"
+                id="batchSearch" type="search" disabled
                 placeholder="Search batch, instructor, subject..."
                 aria-label="Search batches" />
             </div>
 
-            <button type="button" class="filter-button">
-              <i class="fa-solid fa-sliders"></i>
-              Filter
-            </button>
+            <select id="batchFilter" class="filter-button" aria-label="Filter batches by status" disabled>
+              <option value="current">Active &amp; upcoming</option>
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="inactive">Inactive</option>
+            </select>
           </div>
         </div>
 
@@ -180,92 +184,70 @@ session_start();
               </tr>
             </thead>
 
-            <tbody>
-              <tr>
-                <td class="batch-name">HSC-25 Physics<br />Alpha</td>
-                <td>General<br />Physics</td>
-                <td>Prof. Anisur<br />Rahman</td>
-                <td>
-                  <div class="schedule-text">
-                    <span>Sun, Tue, Thu</span>
-                    <span>4:00 - 5:30 PM</span>
-                  </div>
-                </td>
-                <td class="enrollment-text">28 <span>/ 30</span></td>
-                <td><span class="status active">Active</span></td>
-                <td>
-                  <div class="action-box">
-                    <button type="button" class="detail-btn">Details</button>
-                  </div>
-                </td>
-              </tr>
-
-              <tr>
-                <td class="batch-name">Medical Bio<br />Core</td>
-                <td>Medical<br />Biology</td>
-                <td>Farhana Yasmin</td>
-                <td>
-                  <div class="schedule-text">
-                    <span>Sun, Wed</span>
-                    <span>3:00 - 5:00 PM</span>
-                  </div>
-                </td>
-                <td class="enrollment-text">18 <span>/ 20</span></td>
-                <td><span class="status upcoming">Upcoming</span></td>
-                <td>
-                  <div class="action-box">
-                    <button type="button" class="detail-btn">Details</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
+            <tbody id="batchRows"></tbody>
           </table>
+          <p id="batchMessage" role="status"></p>
+          <template id="batchRow">
+            <tr>
+              <td class="batch-name"></td>
+              <td class="course-name"></td>
+              <td class="teacher-name"></td>
+              <td><div class="schedule-text"></div></td>
+              <td class="enrollment-text"><strong></strong> <span></span></td>
+              <td><span class="status"></span></td>
+              <td>
+                <div class="action-box">
+                  <button type="button" class="detail-btn">Details</button>
+                </div>
+              </td>
+            </tr>
+          </template>
         </div>
       </div>
     </div>
   </div>
   <div id="batchDetailsModal" class="bd-modal">
-    <a href="#" class="bd-backdrop" aria-label="Close details"></a>
+    <div class="bd-backdrop"></div>
 
     <div class="bd-modal-box" role="dialog" aria-labelledby="bdTitle">
       <div class="bd-modal-top">
         <h3 id="bdTitle">Batch Details</h3>
         <button id="detailsModalClose" class="bd-close" aria-label="Close">
-          <i class="fa-solid fa-xmark"></i>
+          &times;
         </button>
       </div>
 
       <div class="bd-modal-body">
         <div class="bd-field">
           <p class="bd-label">Batch Name</p>
-          <p class="bd-value bd-value-strong">HSC-25 Physics Alpha</p>
+          <p class="bd-value bd-value-strong" id="detailName"></p>
         </div>
 
         <div class="bd-field-row">
           <div class="bd-field">
             <p class="bd-label">Course</p>
-            <p class="bd-value">General Physics</p>
+            <p class="bd-value" id="detailCourse"></p>
           </div>
           <div class="bd-field">
             <p class="bd-label">Assigned Teacher</p>
-            <p class="bd-value">Prof. Anisur Rahman</p>
+            <p class="bd-value" id="detailTeacher"></p>
           </div>
         </div>
 
         <div class="bd-field">
           <p class="bd-label">Weekly Schedule</p>
-          <p class="bd-value">Sunday, Tuesday, Thursday: 4:00 - 5:30 PM</p>
+          <p class="bd-value" id="detailSchedule"></p>
         </div>
 
         <div class="bd-field-row">
           <div class="bd-field">
             <p class="bd-label">Monthly Fee</p>
-            <p class="bd-value">৳ 3,000</p>
+            <p class="bd-value" id="detailFee"></p>
           </div>
           <div class="bd-field">
             <p class="bd-label">Status</p>
             <p class="bd-value">
-              <span class="bd-status active">Active</span>
+              <span class="status" id="detailStatus"></span>
             </p>
           </div>
         </div>
@@ -274,22 +256,22 @@ session_start();
           <p class="bd-label">Enrollment</p>
           <div class="bd-value bd-enrollment">
             <div class="bd-enrollment-text">
-              <span>28 <small>/ 30 students</small></span>
-              <span class="bd-seats">2 seats left</span>
+              <span><strong id="detailCount"></strong> <small id="detailCapacity"></small></span>
+              <span class="bd-seats" id="detailSeats"></span>
             </div>
             <div class="bd-progress">
-              <span style="width: 93.3%"></span>
+              <span id="detailBar"></span>
             </div>
           </div>
         </div>
       </div>
 
       <div class="bd-modal-footer">
-        <a href="admin_courses-batches.html" class="bd-button bd-button-dark">Edit Batch</a>
+        <a id="editBatch" href="admin_courses-batches.php" class="bd-button bd-button-dark">Edit Batch</a>
       </div>
     </div>
   </div>
-  <script src="JS/admin_dashboard.js"></script>
+  <script src="JS/admin_dashboard.js?v=3"></script>
 </body>
 
 </html>

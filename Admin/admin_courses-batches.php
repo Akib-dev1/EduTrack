@@ -12,7 +12,7 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
     <title>Admin | Courses & Batches</title>
     <link rel="shortcut icon" href="../assets/logo.png" type="image/x-icon" />
     <link rel="stylesheet" href="CSS/admin.css" />
-    <link rel="stylesheet" href="CSS/admin_courses-batches.css" />
+    <link rel="stylesheet" href="CSS/admin_courses-batches.css?v=3" />
     <script
       src="https://kit.fontawesome.com/2f2e6479ad.js"
       crossorigin="anonymous"
@@ -71,7 +71,7 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
           <div class="user-logo">AU</div>
           <div class="logo-text">
             <h4><?= htmlspecialchars($_SESSION["full_name"]) ?></h4>
-            <p>Main Campus</p>
+            <p>Administrator</p>
           </div>
         </div>
       </header>
@@ -82,18 +82,13 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
           <div class="courses-heading">
             <div class="courses-heading-text">
               <p class="courses-label">
-                CURRICULUM & OPERATIONS ·
-                <span class="academic-year">ACADEMIC YEAR 2025</span>
+                CURRICULUM &amp; OPERATIONS
               </p>
               <h2 class="courses-title">Courses & Batches</h2>
               <p class="courses-description">
                 Manage academic offerings, active cohorts, teacher assignments,
                 and fee schedules.
               </p>
-            </div>
-            <div class="campus-badge">
-              <span class="green-dot"></span>
-              Main Campus
             </div>
           </div>
           <p id="courseBatchMessage" role="status"></p>
@@ -146,6 +141,7 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
                     >
                       Edit
                     </button>
+                    <button type="button" class="delete-course-button delete-button">Delete</button>
                   </td>
                 </tr>
               </template>
@@ -191,6 +187,7 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
                     <th class="table-heading">Course</th>
                     <th class="table-heading">Assigned Teacher</th>
                     <th class="table-heading">Schedule</th>
+                    <th class="table-heading center-text">Capacity</th>
                     <th class="table-heading right-text">Monthly Fee</th>
                     <th class="table-heading center-text">Status</th>
                     <th class="table-heading right-text">Actions</th>
@@ -215,6 +212,7 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
                   </td>
 
                   <td class="table-cell batch-schedule"></td>
+                  <td class="table-cell center-text batch-capacity"></td>
 
                   <td class="table-cell monthly-fee right-text"></td>
 
@@ -232,6 +230,7 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
                     >
                       Edit
                     </button>
+                    <button type="button" class="delete-batch-button delete-button">Delete</button>
                   </td>
                 </tr>
               </template>
@@ -359,19 +358,19 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
         </div>
 
         <div class="cb-modal-body">
-          <div class="cb-field" id="batchNameField">
-            <label for="batchName"
-              >Batch Name <span class="cb-req">*</span></label
-            >
-            <div class="cb-input-wrap">
-              <input
-                id="batchName"
-                name="batchName"
-                required
-                maxlength="120"
-                type="text"
-                placeholder="Enter batch identifier..."
-              />
+          <div class="cb-field-row">
+            <div class="cb-field" id="batchNameField">
+              <label for="batchName">Batch Name <span class="cb-req">*</span></label>
+              <input id="batchName" name="batchName" required maxlength="120"
+                type="text" placeholder="Enter batch identifier..." />
+            </div>
+            <div class="cb-field">
+              <label for="batchStatus">Status</label>
+              <select id="batchStatus" name="batchStatus">
+                <option value="active" selected>Active</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="inactive">Inactive</option>
+              </select>
             </div>
           </div>
 
@@ -391,17 +390,38 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
             </div>
           </div>
 
-          <div class="cb-field" id="batchScheduleField">
-            <label for="batchSchedule">Weekly Schedule <span class="cb-req">*</span></label>
-            <input
-              id="batchSchedule"
-              name="batchSchedule"
-              required
-              maxlength="255"
-              type="text"
-              placeholder="Friday, Saturday: 3:00 - 5:00 PM"
-            />
-            <p class="cb-hint">Example: Sunday, Tuesday, Thursday: 5-6 PM</p>
+          <div class="cb-field">
+            <div class="day-heading">
+              <span class="cb-label">Weekly schedule <span class="cb-req">*</span></span>
+              <button type="button" id="addDay">+ Add day</button>
+            </div>
+            <div id="batchDays"></div>
+            <template id="dayRow">
+              <div class="day-row">
+                <select name="batchDays[]" aria-label="Day of week" required>
+                  <option value="" disabled selected>Select day</option>
+                  <option>Sunday</option>
+                  <option>Monday</option>
+                  <option>Tuesday</option>
+                  <option>Wednesday</option>
+                  <option>Thursday</option>
+                  <option>Friday</option>
+                  <option>Saturday</option>
+                </select>
+                <button type="button" class="remove-day">Remove</button>
+              </div>
+            </template>
+            <p id="previousSchedule" class="cb-hint"></p>
+          </div>
+          <div class="cb-field-row">
+            <div class="cb-field">
+              <label for="startTime">Start Time <span class="cb-req">*</span></label>
+              <input type="time" id="startTime" name="startTime" required />
+            </div>
+            <div class="cb-field">
+              <label for="endTime">End Time <span class="cb-req">*</span></label>
+              <input type="time" id="endTime" name="endTime" required />
+            </div>
           </div>
 
           <div class="cb-field-row">
@@ -424,12 +444,9 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
             </div>
 
             <div class="cb-field">
-              <label for="batchStatus">Status</label>
-              <select id="batchStatus" name="batchStatus">
-                <option value="active" selected>Active</option>
-                <option value="upcoming">Upcoming</option>
-                <option value="inactive">Inactive</option>
-              </select>
+              <label for="batchCapacity">Capacity (seats)</label>
+              <input type="number" name="batchCapacity" id="batchCapacity" min="1"
+                max="2147483647" step="1" placeholder="No limit" />
             </div>
           </div>
 
@@ -450,6 +467,22 @@ require_once __DIR__ . "/Controller/CourseBatchController.php";
         </div>
       </form>
     </div>
-    <script src="JS/admin_courses-batches.js"></script>
+    <div id="deleteModal" class="cb-modal">
+      <form id="deleteForm" class="cb-modal-box" method="POST" action="admin_courses-batches.php?format=json">
+        <input type="hidden" name="action" id="deleteAction" />
+        <input type="hidden" name="recordId" id="deleteId" />
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
+        <div class="cb-modal-top"><h3 id="deleteTitle">Confirm deletion</h3></div>
+        <div class="cb-modal-body">
+          <p>Permanently delete <strong id="deleteName"></strong>? This cannot be undone.</p>
+        </div>
+        <p class="cb-error form-error" role="alert"></p>
+        <div class="cb-modal-footer">
+          <button type="button" class="cb-btn cb-btn-light" id="deleteCancel">Cancel</button>
+          <button type="submit" class="cb-btn cb-btn-danger" id="confirmDelete">Delete</button>
+        </div>
+      </form>
+    </div>
+    <script src="JS/admin_courses-batches.js?v=3"></script>
   </body>
 </html>

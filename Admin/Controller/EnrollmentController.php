@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . "/../../Controller/AuthController.php";
-require_once __DIR__ . "/../../Model/UserModel.php";
 require_once __DIR__ . "/../Model/EnrollmentModel.php";
 
 checkAuth("admin");
@@ -45,8 +44,8 @@ try {
     $action = getInput("action");
 
     if ($action === "enroll") {
-        $message = enrollStudent($model);
-    } elseif (in_array($action, ["edit", "end", "reenroll"], true)) {
+        $message = enrollStudents($model);
+    } elseif (in_array($action, ["edit", "end", "reenroll", "cancel", "transfer"], true)) {
         $message = changeEnrollment($model, $action, $currentMonth);
     } else {
         throw new InvalidArgumentException("Invalid enrollment action.");
@@ -62,6 +61,9 @@ try {
         $model->cancelSave();
     }
 
+    if ($e->getCode() == 1451) {
+        sendError("This enrollment has linked records. Use End Enrollment to keep its history.", 409);
+    }
     if ($e->getCode() == 1062) {
         sendError("This student already has an enrollment in this batch.", 409);
     }
@@ -129,52 +131,98 @@ function checkDates($start, $end)
     }
 }
 
-function checkAvailability($model, $studentId, $batchId, $id, $start, $end)
+// Check the whole selection before inserting any students.
+function checkAvailability($model, $students, $batchId, $id, $start, $end)
 {
-    $userModel = new UserModel();
-    $student = $userModel->getUserById($studentId);
-
-    if (!$student || $student["role"] !== "student" || !$student["is_active"]) {
-        throw new InvalidArgumentException("Please select an active student.");
-    }
-
     $batch = $model->getActiveBatch($batchId);
-
     if (!$batch) {
-        throw new InvalidArgumentException("Please select an active batch with an active course.");
+        throw new InvalidArgumentException("Choose an active batch with an active course and teacher.");
     }
 
-    if ($id === 0 && $model->enrollmentExists($studentId, $batchId)) {
-        throw new InvalidArgumentException(
-            "This student already has an enrollment in this batch. Use Edit Dates or Re-enroll."
-        );
+    foreach ($students as $studentId) {
+        if (!$model->isActiveStudent($studentId)) {
+            throw new InvalidArgumentException("Student #$studentId is unavailable. Refresh the list.");
+        }
+
+        if ($id === 0 && $model->enrollmentExists($studentId, $batchId)) {
+            throw new InvalidArgumentException(
+                "Student #$studentId already has an enrollment in this batch. Check the existing record."
+            );
+        }
     }
 
-    if (!$model->hasSpace($batchId, $id, $start, $end, $batch["capacity"])) {
-        throw new InvalidArgumentException("This batch is full during the selected months.");
+    if (!$model->hasSpace($batchId, $id, $start, $end, $batch["capacity"], count($students))) {
+        throw new InvalidArgumentException("Not enough seats for the selected months. No changes were saved.");
+    }
+
+    // New enrollments and transfers use the latest fee. Date edits keep the agreed fee.
+    if ($id === 0 && getInput("previewFee") !== $batch["monthly_fee"]) {
+        throw new InvalidArgumentException("Refresh the page to confirm the current batch fee.");
     }
 
     return $batch["monthly_fee"];
 }
 
-function enrollStudent($model)
+function enrollStudents($model)
 {
-    $studentId = getId("enrollStudent");
+    $selected = $_POST["enrollStudent"] ?? [];
+    if (!is_array($selected) || empty($selected)) {
+        throw new InvalidArgumentException("Select at least one student.");
+    }
+
+    $students = [];
+    foreach ($selected as $value) {
+        $id = filter_var($value, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1 || in_array($id, $students, true)) {
+            throw new InvalidArgumentException("Select valid students only once.");
+        }
+        $students[] = $id;
+    }
+
     $batchId = getId("enrollBatch");
     $start = getMonth("enrollStart");
     $end = getMonth("enrollEnd");
     checkDates($start, $end);
+    $fee = checkAvailability($model, $students, $batchId, 0, $start, $end);
 
-    // Always copy the database fee. The amount shown in the browser is a preview.
-    $fee = checkAvailability($model, $studentId, $batchId, 0, $start, $end);
-
-    if (isset($_POST["previewFee"]) && getInput("previewFee") !== $fee) {
-        throw new InvalidArgumentException("The batch fee has changed. Refresh the page to review the new fee.");
+    foreach ($students as $studentId) {
+        $model->createEnrollment($studentId, $batchId, $start, $end, $fee);
     }
 
-    $model->createEnrollment($studentId, $batchId, $start, $end, $fee);
+    return count($students) === 1 ? "Student enrolled successfully." : count($students) . " students enrolled.";
+}
 
-    return "Student enrolled successfully.";
+function transferStudent($model, $id, $record)
+{
+    $batchId = getId("enrollBatch");
+    $month = getMonth("transferMonth");
+    $start = $record["start_month"];
+    $end = $record["end_month"];
+    $studentId = $record["student_id"];
+
+    if ($batchId == $record["batch_id"]) {
+        throw new InvalidArgumentException("Choose a different batch.");
+    }
+    if ($month < $start || ($end !== null && $month > $end)) {
+        throw new InvalidArgumentException("Choose a month within the enrollment period.");
+    }
+
+    // A transfer from the first month replaces the original assignment.
+    // Otherwise keep the old batch and its fee through the preceding month.
+    $lastMonth = date("Y-m-01", strtotime("$month -1 month"));
+    if ($model->hasRecordsOutsideDates($id, $start, $lastMonth)) {
+        throw new InvalidArgumentException("Choose a month after the last payment, attendance or exam record.");
+    }
+
+    $fee = checkAvailability($model, [$studentId], $batchId, 0, $month, $end);
+    if ($month === $start) {
+        $model->moveEnrollment($id, $batchId, $fee);
+    } else {
+        $model->updateDates($id, $start, $lastMonth);
+        $model->createEnrollment($studentId, $batchId, $month, $end, $fee);
+    }
+
+    return "Batch changed successfully.";
 }
 
 function changeEnrollment($model, $action, $currentMonth)
@@ -188,6 +236,22 @@ function changeEnrollment($model, $action, $currentMonth)
 
     $start = $record["start_month"];
     $end = $record["end_month"];
+
+    if ($action === "transfer" || $action === "cancel") {
+        if (getId("originalBatch") != $record["batch_id"]) {
+            throw new InvalidArgumentException("The batch has changed. Refresh the list.");
+        }
+
+        if ($action === "transfer") {
+            return transferStudent($model, $id, $record);
+        }
+
+        if ($model->hasRecordsOutsideDates($id, null, null)) {
+            throw new InvalidArgumentException("This enrollment has payments, attendance or marks. Keep it for history.");
+        }
+        $model->cancelEnrollment($id);
+        return "Enrollment canceled and removed.";
+    }
 
     if ($action === "end") {
         if ($start > $currentMonth || ($end !== null && $end <= $currentMonth)) {
@@ -216,7 +280,7 @@ function changeEnrollment($model, $action, $currentMonth)
     $laterEnd = $record["end_month"] !== null && ($end === null || $end > $record["end_month"]);
 
     if ($earlierStart || $laterEnd) {
-        checkAvailability($model, $record["student_id"], $record["batch_id"], $id, $start, $end);
+        checkAvailability($model, [$record["student_id"]], $record["batch_id"], $id, $start, $end);
     }
 
     if ($model->hasRecordsOutsideDates($id, $start, $end)) {

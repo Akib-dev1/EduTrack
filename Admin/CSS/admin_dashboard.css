@@ -1,3 +1,15 @@
+.main-content {
+  min-width: 0;
+}
+#dashboardMessage:not(:empty),
+#batchMessage:not(:empty) {
+  padding: 1rem;
+  color: #475569;
+}
+#dashboardMessage.dashboard-error {
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
 .heading {
   font-size: 2rem;
   font-weight: 600;
@@ -27,7 +39,7 @@
 .detail-card-box {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: stretch;
   gap: 2rem;
   margin: 2rem 0rem;
 }
@@ -74,12 +86,14 @@
   padding-top: 0.5rem;
   font-size: 1rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   color: rgba(0, 0, 0, 0.5);
 }
 .summary-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2rem;
   margin: 2rem 0rem;
@@ -134,13 +148,13 @@
 
 .progress-bar > span {
   display: block;
-  width: 88.5%;
+  width: 0;
   height: 100%;
   border-radius: 1rem;
   background-color: #1e293b;
 }
 
-.campus-text {
+.summary-month {
   margin: 0rem 0rem 0rem auto;
   font-size: 0.8rem;
   color: #64748b;
@@ -155,6 +169,7 @@
 
 .batch-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
@@ -258,6 +273,7 @@
 }
 
 .batch-table td {
+  overflow-wrap: anywhere;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid #f1f5f9;
   font-size: 0.85rem;
@@ -369,7 +385,6 @@
   padding: 1.5rem;
 }
 
-.bd-modal:target,
 .bd-modal.open {
   display: flex;
 }
@@ -408,6 +423,8 @@
 }
 
 .bd-close {
+  cursor: pointer;
+  font-size: 1.3rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -451,6 +468,7 @@
 }
 
 .bd-value {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   min-height: 2.6rem;
@@ -466,25 +484,10 @@
   font-weight: 500;
 }
 
-.bd-status {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border: 1px solid;
-  border-radius: 1rem;
-  font-size: 0.75rem;
-  font-weight: 400;
-}
-
-.bd-status.active {
-  border-color: #a7f3d0;
-  background-color: #ecfdf5;
-  color: #059669;
-}
-
-.bd-status.upcoming {
-  border-color: #e2e8f0;
-  background-color: #f1f5f9;
-  color: #64748b;
+.status.inactive {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: #b91c1c;
 }
 
 .bd-enrollment {

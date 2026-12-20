@@ -15,7 +15,7 @@ function disableButtons(section, disabled) {
 }
 
 // Week 12. GET reads the lists when the page opens and after each save.
-function loadCoursesAndBatches() {
+function loadCoursesAndBatches(editBatchId) {
   // Prevent edits while the table still shows old records.
   disableButtons(document.querySelector(".courses-page"), true);
 
@@ -42,6 +42,19 @@ function loadCoursesAndBatches() {
     showCourses();
     showBatches(data.batches);
     disableButtons(document.querySelector(".courses-page"), false);
+
+    // The dashboard's Edit Batch link includes the selected batch ID.
+    if (editBatchId) {
+      const batch = data.batches.find(function (item) {
+        return String(item.id) === editBatchId;
+      });
+      if (batch) {
+        openBatch(batch);
+      } else {
+        message.className = "cb-error";
+        message.textContent = "The selected batch is unavailable.";
+      }
+    }
   };
 
   xhr.onerror = showLoadError;
@@ -81,6 +94,9 @@ function showCourses() {
     row.querySelector(".edit-course-button").onclick = function () {
       openCourse(course);
     };
+    row.querySelector(".delete-course-button").onclick = function () {
+      openDelete("Course", course);
+    };
 
     body.appendChild(row);
   });
@@ -108,13 +124,18 @@ function showBatches(batches) {
     row.querySelector(".subject-badge").textContent = batch.course_name;
     row.querySelector(".teacher-name").textContent = batch.teacher_name;
     row.querySelector(".teacher-avatar").textContent = getInitials(batch.teacher_name);
+    row.querySelector(".batch-capacity").textContent = batch.capacity || "No limit";
     row.querySelector(".batch-schedule").textContent = batch.schedule_text;
+    const fee = Number(batch.monthly_fee);
     row.querySelector(".monthly-fee").textContent =
-      "৳" + Number(batch.monthly_fee).toLocaleString("en-US");
+      "৳" + fee.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(fee) ? 0 : 2 });
     showStatus(row, batch.status);
 
     row.querySelector(".edit-batch-button").onclick = function () {
       openBatch(batch);
+    };
+    row.querySelector(".delete-batch-button").onclick = function () {
+      openDelete("Batch", batch);
     };
 
     body.appendChild(row);
@@ -166,6 +187,85 @@ function openCourse(course) {
   courseModal.classList.add("open");
 }
 
+const dayList = document.getElementById("batchDays");
+const addDayButton = document.getElementById("addDay");
+
+function updateDays() {
+  const selects = dayList.querySelectorAll("select");
+  const chosen = Array.from(selects, function (select) {
+    return select.value;
+  });
+
+  selects.forEach(function (select) {
+    for (const option of select.options) {
+      option.disabled = !option.value || (option.value !== select.value && chosen.includes(option.value));
+    }
+    select.nextElementSibling.hidden = selects.length === 1;
+  });
+  addDayButton.hidden = selects.length === 7;
+}
+
+function addDay(day) {
+  const row = document.getElementById("dayRow").content.cloneNode(true);
+  const select = row.querySelector("select");
+  if (day) {
+    select.value = day;
+  }
+  select.onchange = updateDays;
+  row.querySelector("button").onclick = function () {
+    select.parentElement.remove();
+    updateDays();
+  };
+  dayList.appendChild(row);
+  updateDays();
+}
+
+addDayButton.onclick = function () {
+  addDay();
+};
+
+// Time inputs use 24-hour values, while the table shows AM and PM.
+function clockTime(time, period) {
+  const parts = time.split(":");
+  let hour = Number(parts[0]) % 12;
+  if (period.toUpperCase() === "PM") {
+    hour += 12;
+  }
+  return String(hour).padStart(2, "0") + ":" + (parts[1] || "00");
+}
+
+function fillSchedule(schedule) {
+  dayList.textContent = "";
+  const previous = document.getElementById("previousSchedule");
+  previous.textContent = "";
+
+  // Older schedules may use short days and a single AM/PM, e.g. Sun, Tue: 5-6 PM.
+  const match = schedule.match(/^([^:]+):\s*(\d{1,2}(?::\d{2})?)\s*(AM|PM)?\s*[-–]\s*(\d{1,2}(?::\d{2})?)\s*(AM|PM)$/i);
+  if (!match) {
+    addDay();
+    if (schedule) {
+      previous.textContent = "Previous schedule: " + schedule;
+    }
+    return;
+  }
+
+  const week = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  match[1].split(",").forEach(function (day) {
+    const shortName = day.trim().slice(0, 3).toLowerCase();
+    addDay(week.find(function (name) {
+      return name.toLowerCase().startsWith(shortName);
+    }));
+  });
+
+  let startPeriod = match[3] || match[5];
+  const end = clockTime(match[4], match[5]);
+  if (!match[3] && clockTime(match[2], startPeriod) > end && startPeriod.toUpperCase() === "PM") {
+    startPeriod = "AM";
+  }
+  document.getElementById("startTime").value = clockTime(match[2], startPeriod);
+  document.getElementById("endTime").value = end;
+}
+
 function openBatch(batch) {
   batchForm.reset();
   document.getElementById("batchError").textContent = "";
@@ -174,6 +274,7 @@ function openBatch(batch) {
   document.getElementById("batchAction").value = "createBatch";
   document.getElementById("batchId").value = "";
   fillBatchOptions();
+  fillSchedule(batch ? batch.schedule_text : "");
 
   if (batch) {
     document.getElementById("batchTitle").textContent = "Edit Batch";
@@ -181,7 +282,7 @@ function openBatch(batch) {
     document.getElementById("batchAction").value = "editBatch";
     document.getElementById("batchId").value = batch.id;
     document.getElementById("batchName").value = batch.name;
-    document.getElementById("batchSchedule").value = batch.schedule_text;
+    document.getElementById("batchCapacity").value = batch.capacity || "";
     document.getElementById("batchFee").value = batch.monthly_fee;
     document.getElementById("batchStatus").value = batch.status;
     selectCurrent("batchCourse", batch.course_id, batch.course_name);
@@ -295,7 +396,22 @@ function closeBatch() {
   batchModal.classList.remove("open");
 }
 
+function openDelete(type, record) {
+  document.getElementById("deleteTitle").textContent = "Delete this " + type.toLowerCase() + "?";
+  document.getElementById("deleteName").textContent = record.name;
+  document.getElementById("deleteId").value = record.id;
+  document.getElementById("deleteAction").value = "delete" + type;
+  document.getElementById("confirmDelete").textContent = "Delete " + type;
+  document.querySelector("#deleteForm .form-error").textContent = "";
+  document.getElementById("deleteModal").classList.add("open");
+}
+
+document.getElementById("deleteCancel").onclick = function () {
+  document.getElementById("deleteModal").classList.remove("open");
+};
+
+document.getElementById("deleteForm").onsubmit = saveForm;
 courseForm.onsubmit = saveForm;
 batchForm.onsubmit = saveForm;
 
-loadCoursesAndBatches();
+loadCoursesAndBatches(new URLSearchParams(window.location.search).get("editBatch"));
