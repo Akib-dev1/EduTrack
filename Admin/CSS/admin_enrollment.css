@@ -84,6 +84,7 @@
   font-weight: 600;
   line-height: 1.2;
   color: #0f172a;
+  overflow-wrap: anywhere;
 }
 
 .en-card-note {
@@ -379,6 +380,16 @@
   background-color: #94a3b8;
 }
 
+.en-status-upcoming {
+  border-color: #fde68a;
+  background-color: #fffbeb;
+  color: #b45309;
+}
+
+.en-status-upcoming > .en-status-dot {
+  background-color: currentColor;
+}
+
 /* Action Buttons */
 .en-table .en-actions-column {
   text-align: right;
@@ -651,6 +662,18 @@
 }
 
 /* Validation */
+#enrollmentMessage:not(:empty) {
+  margin-top: 1rem;
+}
+#enrollmentMessage:not(.en-alert-error) {
+  color: #047857;
+}
+.form-error {
+  margin: 0 1.5rem;
+}
+.form-error:empty {
+  display: none;
+}
 .en-error {
   font-size: 0.7rem;
   font-weight: 400;
