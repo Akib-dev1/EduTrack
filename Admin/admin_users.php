@@ -50,15 +50,12 @@ require_once __DIR__ . "/Controller/UserController.php";
         </div>
       </div>
     </div>
-    <div class="sidebar-bottom">
-      <form action="../Controller/LogoutController.php"
-        method="POST">
-        <button type="submit">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i>
-          Sign Out
-        </button>
-      </form>
-    </div>
+    <form class="sidebar-bottom" action="../Controller/LogoutController.php" method="POST">
+      <button type="submit">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        Sign Out
+      </button>
+    </form>
   </nav>
   <div class="main-content">
     <header>
