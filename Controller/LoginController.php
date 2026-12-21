@@ -12,11 +12,11 @@ function getDashboard($role)
         case "admin":
             return "Admin/admin_dashboard.php";
         case "teacher":
-            return "Teacher/dashboard.html";
+            return "Teacher/dashboard.php";
         case "student":
-            return "Student/dashboard.html";
+            return "Student/dashboard.php";
         case "accountant":
-            return "Accountant/Dashboard.html";
+            return "Accountant/dashboard.php";
         default:
             return null;
     }
