@@ -1,0 +1,91 @@
+/* Shared controls for all four finance pages */
+[hidden] { display: none !important; }
+#sidebar { flex-shrink: 0; overflow-y: auto; }
+.page-top, .page-actions, .payment-top, .form-buttons, .filter-buttons { flex-wrap: wrap; }
+.page-top, .payment-top { gap: 1rem; }
+.page-text, .form-group, .filter-group, .balance-item, .detail-card { min-width: 0; }
+.page-text, .detail-card p, .balance-item, .user-text, td { overflow-wrap: anywhere; }
+.user-box { gap: .7rem; }
+input[type="month"] {
+  background: white;
+  color: #0f172a;
+  font: inherit;
+  border: 0;
+  min-width: 0;
+}
+.month-field input { border: 1px solid #d7dfe9; padding: .55rem; border-radius: .5rem; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.message:not(:empty) { padding: .8rem 1rem; border-radius: .6rem; margin: 1rem 0; font-size: .95rem; }
+.message.success { color: #076847; background: #e1f8ee; }
+.message.error { color: #991b1b; background: #fff1f1; }
+.payment-table, .due-table { width: 100%; min-width: 52rem; }
+.payment-table td, .payment-table th, .due-table td, .due-table th { padding: 1rem .8rem; }
+td small { display: block; color: #64748b; font-weight: 400; }
+.student-name { min-width: 7rem; }
+.payment-id, .amount-text, .number-cell, .collect-button, .date-text { white-space: nowrap; }
+.status.partial { color: #92400e; border-color: #fde68a; background: #fffbeb; }
+.empty { padding: 1.5rem; text-align: center; color: #475569; }
+.payment-text a { text-decoration: underline; color: #1e4677; }
+dialog {
+  width: min(92%, 28rem);
+  border: 0;
+  border-radius: 1rem;
+  margin: auto;
+  padding: 1.5rem;
+  color: #0f172a;
+}
+dialog::backdrop { background: rgb(15 23 42 / 45%); }
+dialog h2 { font-size: 1.3rem; font-weight: 500; }
+dialog dl { display: grid; grid-template-columns: auto 1fr; gap: .65rem 1rem; }
+dialog dt, #edit-info { color: #475569; }
+dialog dd { text-align: right; }
+dialog dl, #edit-info { margin: 1rem 0; overflow-wrap: anywhere; }
+dialog .form-buttons { display: flex; justify-content: flex-end; gap: .6rem; }
+
+@media (max-width: 1100px) {
+  .detail-card-box { gap: .8rem; align-items: stretch; }
+  .detail-card, .form-box { padding: 1rem; }
+  .detail-card > p { font-size: 1.5rem; }
+  .filter-box, .card-footer { flex-wrap: wrap; }
+}
+@media (max-width: 900px) {
+  .full-site { flex-direction: column; }
+  #sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: .6rem 1rem;
+    gap: .4rem;
+  }
+  .nav-links { display: flex; flex-wrap: wrap; }
+  .logo-box, .nav-links h4 { display: none; }
+  .sidebar-bottom { border: 0; padding: 0; white-space: nowrap; }
+  .links { margin: 0; }
+  .links > a, .sidebar-bottom > button { padding: .5rem; font-size: .9rem; }
+  .content { padding: 1rem; }
+}
+@media (max-width: 650px) {
+  .detail-card-box, .payment-top, .filter-form, .form-bottom, .balance-box { flex-direction: column; align-items: stretch; }
+  .detail-card-box { margin: 1rem 0; }
+  .form-grid { grid-template-columns: 1fr; }
+  .table-tools, .search-box, .month-field, .search-field { min-width: 0; width: 100%; }
+  .filter-group, .page-actions, .filter-group > select { max-width: 100%; }
+  .search-box > input { min-width: 0; }
+  .links i, .sidebar-bottom i { display: none; }
+}
+@media print {
+  @page { margin: 12mm; }
+  body, .main-content, .content, .payment-box, .due-box { background: white; display: block; padding: 0; margin: 0; }
+  #sidebar, header, .page-actions, .filter-box, .message, .form-buttons, th:last-child, td:last-child { display: none !important; }
+  .table-box { overflow: visible; }
+  .payment-table, .due-table { min-width: 0; }
+  table tr { break-inside: avoid; }
+  .payment-table td, .payment-table th, .due-table td, .due-table th { font-size: 10pt; padding: 5pt; }
+  body:has(#receipt[open]) .content > :not(.payment-box),
+  body:has(#receipt[open]) .payment-box > :not(#receipt) { display: none !important; }
+  #receipt[open] { position: static; box-shadow: none; max-height: none; }
+  #receipt::backdrop { background: transparent; }
+}
