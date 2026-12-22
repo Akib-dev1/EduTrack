@@ -43,7 +43,10 @@ summary:focus {
   display: flex;
   flex-direction: column;
   flex: 0 0 170px;
-  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   padding: 18px 12px 10px;
   background: #fff;
   border-right: 1px solid #e8edf4;
@@ -85,7 +88,7 @@ summary:focus {
 .nav-title {
   margin: 0 4px 8px;
   color: #93a2b8;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: bold;
 }
 
@@ -125,8 +128,12 @@ summary:focus {
   text-align: center;
 }
 
-.sign-out {
+.logout {
   margin-top: auto;
+}
+
+.sign-out {
+  width: 100%;
   border-top: 1px solid #edf1f6;
   border-radius: 0;
 }
@@ -189,7 +196,7 @@ summary:focus {
 }
 
 .account-name small {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 /* 4. Dashboard content and headings */
@@ -315,14 +322,14 @@ h2 {
 dt {
   margin-bottom: 4px;
   color: #8b9bb1;
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.3px;
 }
 
 dd {
   margin: 0;
   color: #172d4b;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: bold;
 }
 
@@ -331,7 +338,7 @@ dd {
   display: inline-block;
   padding: 4px 8px;
   border-radius: 12px;
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -339,6 +346,16 @@ dd {
 .status-paid {
   color: #168567;
   background: #e6f8f2;
+}
+
+.status-upcoming {
+  color: #1e539c;
+  background: #e9f2ff;
+}
+
+.status-ended {
+  color: #475569;
+  background: #edf1f6;
 }
 
 .status-unpaid {
@@ -367,7 +384,7 @@ dd {
 
 .section-heading > span {
   color: #8c9bb1;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .cards {
@@ -393,7 +410,7 @@ dd {
 
 .card-label {
   color: #8798ae;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .card-icon {
@@ -423,6 +440,7 @@ dd {
 }
 
 .card > strong {
+  overflow-wrap: anywhere;
   display: block;
   margin: 7px 0 10px;
   color: #122744;
@@ -441,7 +459,7 @@ dd {
 
 .card-foot {
   color: #8b9ab0;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .due-label {
@@ -472,13 +490,14 @@ td {
 th {
   color: #8797ad;
   background: #fafbfd;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: bold;
 }
 
 td {
   color: #344a67;
-  font-size: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 tbody tr:last-child td {
@@ -493,7 +512,7 @@ td strong {
   display: block;
   margin-top: 3px;
   color: #94a3b8;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .money-paid {
@@ -522,7 +541,7 @@ td strong {
   flex-direction: column;
   gap: 4px;
   color: #7487a0;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .filters select,
@@ -539,7 +558,7 @@ td strong {
 
 .filters button {
   cursor: pointer;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .filters button:hover {
@@ -560,12 +579,88 @@ td strong {
 .reference-panel summary span {
   float: right;
   color: #94a3b8;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .reference-panel p {
   margin-bottom: 2px;
   color: #71839b;
 }
+
+.account-name,
+.profile dd {
+  overflow-wrap: anywhere;
+}
+.panel-heading,
+.filters {
+  flex-wrap: wrap;
+}
+.filters select {
+  max-width: 16rem;
+}
+.view-courses {
+  font-weight: 500;
+  color: #1e539c;
+}
+.view-courses:hover {
+  text-decoration: underline;
+}
+.attendance-cards {
+  margin: 0 14px 14px;
+}
+.attendance-cards .card {
+  background: #f8fafc;
+}
+@media (max-width: 700px) {
+  .layout {
+    flex-direction: column;
+  }
+  .sidebar {
+    position: static;
+    flex: none;
+    height: auto;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .brand {
+    padding-bottom: 8px;
+  }
+  .nav-title {
+    display: none;
+  }
+  .sidebar nav {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .logout {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .sign-out {
+    border: none;
+  }
+  main, .topbar {
+    padding: 12px;
+  }
+  .topbar {
+    gap: 12px;
+  }
+  .section-heading {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .filters label {
+    min-width: 0;
+  }
+  .filters select {
+    max-width: 100%;
+  }
+}
+
+[hidden] { display: none !important; }
+#student-error { color: #991b1b; background: #fff1f1; border-radius: 6px; padding: 12px; }
+#refresh-data:disabled { opacity: .6; cursor: wait; }
 
 

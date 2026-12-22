@@ -42,7 +42,7 @@ Do not delay the frontend deadline while building the backend.
 
 3. YOUR PAGES AND FUNCTIONALITY
 ==============================
-PAGE 1: STUDENT DASHBOARD (student/dashboard.html)
+PAGE 1: STUDENT DASHBOARD (Student/dashboard.php)
 Purpose: Show the student's personal overview.
 Layout:
 - Sidebar linking to four student pages; name and logout in the header.
@@ -61,7 +61,7 @@ Phase 2:
 Acceptance: Cards agree with enrollment/payment data. This page contains
 the fee summary; there is no separate fifth student fee page.
 
-PAGE 2: MY COURSES & SCHEDULE (student/courses.html)
+PAGE 2: MY COURSES & SCHEDULE (Student/courses.php)
 Purpose: Explain what the student is enrolled in and when classes meet.
 Layout:
 - Table or cards showing course, batch, teacher, weekly schedule,
@@ -76,7 +76,7 @@ Phase 2:
 Acceptance: A student enrolled in two batches sees two correct entries,
 with no unrelated batch and no enrollment-edit button.
 
-PAGE 3: MY ATTENDANCE (student/attendance.html)
+PAGE 3: MY ATTENDANCE (Student/attendance.php)
 Purpose: Let students inspect personal attendance.
 Layout:
 - Enrolled-batch dropdown and month picker.
@@ -92,7 +92,7 @@ Phase 2:
 Acceptance: Present + absent equals recorded classes. Filters update both
 the summary and table. No editable attendance controls are available.
 
-PAGE 4: MY RESULTS (student/results.html)
+PAGE 4: MY RESULTS (Student/results.php)
 Purpose: Display the student's exam performance.
 Layout:
 - Enrolled-batch dropdown.
@@ -117,7 +117,7 @@ Suggested project structure:
     admin/          dashboard.html, users.html,
                     courses-batches.html, enrollments.html
     teacher/        dashboard.html, students.html, attendance.html, marks.html
-    student/        dashboard.html, courses.html, attendance.html, results.html
+    Student/        dashboard.php, courses.php, attendance.php, results.php
     accountant/     dashboard.html, collection.html, history.html, dues.html
     assets/css/     common.css, admin.css, teacher.css, student.css,
                     accountant.css
@@ -356,17 +356,20 @@ For Phase 2, repeat it using real PHP requests and persisted SQL records.
 Do not claim a backend feature is complete until it has been implemented
 and tested. The first submission is the finished frontend prototype.
 
-11. STUDENT FRONTEND QUICK START
-================================
-Open dashboard.html, courses.html, attendance.html, or results.html from
-this folder in a browser. The four pages share:
-- assets/css/student.css for the layout and flexbox styles.
-- HTML tables and profile fields for the fictional demo records.
+11. STUDENT QUICK START
+=======================
+Run EduTrack through Apache and MySQL with the shared edutrack database.
+Open the project's login.html through the server and sign in with an
+active student account. Login opens Student/dashboard.php directly.
 
-The demo data is embedded directly in the HTML and is read-only. These
-pages do not load demo records from JavaScript. Only results.html uses
-assets/js/results.js, for filtering by batch and resetting the filter.
-Other filter controls are static examples. Attendance totals show the
-November demo data. The results list includes a zero score and an exam
-with no score entered. Student fees are displayed in Bangladeshi taka
-(BDT).
+Controller/StudentController.php checks the session and loads the data
+for each page. Model/StudentModel.php uses the shared MySQLi connection
+and prepared statements. The four pages are read-only.
+
+- Dashboard shows the current month's agreed fees, credited payments,
+  remaining balances in BDT and active batch schedules.
+- My Courses lists enrollments and filters them by enrollment status.
+- My Attendance loads the selected month with AJAX. The batch filter
+  updates the table and totals together.
+- My Results shows exams within the enrollment dates. A missing mark
+  appears as 'Not entered' and a saved zero appears as 0.0%.
