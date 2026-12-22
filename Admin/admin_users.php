@@ -352,6 +352,17 @@ require_once __DIR__ . "/Controller/UserController.php";
         </div>
 
         <div class="um-field">
+          <label for="editPassword">New Password (Optional)</label>
+          <input
+            id="editPassword"
+            name="password"
+            type="password"
+            placeholder="Leave blank to keep current password"
+            autocomplete="new-password" />
+          <p class="error" id="editPasswordErr"></p>
+        </div>
+
+        <div class="um-field">
           <label for="editUsername">Username (Immutable)</label>
           <input id="editUsername" type="text" disabled />
         </div>
