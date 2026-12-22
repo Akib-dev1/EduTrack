@@ -14,6 +14,19 @@ const activateUserModal = document.querySelector("#activateUserModal");
 const activateCancel = document.querySelector("#activate-cancel");
 const activateUserButton = document.querySelector("#activateUserButton");
 
+function validatePassword(password, error) {
+  error.textContent = "";
+  if (Array.from(password.trim()).length < 6) {
+    error.textContent = "Password must be at least 6 characters.";
+    return false;
+  }
+  if (new TextEncoder().encode(password).length > 72) {
+    error.textContent = "Password cannot exceed 72 bytes.";
+    return false;
+  }
+  return true;
+}
+
 const validateCreateUserForm = () => {
   const form = document.querySelector("#createUserForm");
   const data = new FormData(form);
@@ -21,7 +34,7 @@ const validateCreateUserForm = () => {
   const username = data.get("username").trim();
   const phone = data.get("phone").trim();
   const role = data.get("role");
-  const password = data.get("password").trim();
+  const password = data.get("password");
   const status = data.get("status");
   const createFullNameErr = document.querySelector("#createFullNameErr");
   const createUsernameErr = document.querySelector("#createUsernameErr");
@@ -66,11 +79,7 @@ const validateCreateUserForm = () => {
   }
   createRoleErr.innerHTML = "";
 
-  if (password.length < 6) {
-    createPasswordErr.innerHTML = "Password must be at least 6 characters.";
-    return false;
-  }
-  createPasswordErr.innerHTML = "";
+  if (!validatePassword(password, createPasswordErr)) return false;
 
   if (!status) {
     createStatusErr.innerHTML = "Please select a status.";
@@ -85,6 +94,7 @@ const validateEditUserForm = () => {
   const data = new FormData(form);
   const fullName = data.get("fullName").trim();
   const phone = data.get("phone").trim();
+  const password = data.get("password");
   const editFullNameErr = document.querySelector("#editFullNameErr");
   const editPhoneErr = document.querySelector("#editPhoneErr");
   if (fullName) {
@@ -104,7 +114,9 @@ const validateEditUserForm = () => {
     return false;
   }
   editPhoneErr.innerHTML = "";
-  return true;
+  const passwordError = document.querySelector("#editPasswordErr");
+  passwordError.textContent = "";
+  return password === "" || validatePassword(password, passwordError);
 };
 
 // CREATE USER MODAL
@@ -342,6 +354,8 @@ function showUsers(users) {
 
       byId("editPhone").value = user.phone;
 
+      byId("editPassword").value = "";
+
       byId("editRole").value = user.role;
 
       editUserModal.querySelectorAll(".error").forEach(function (error) {
@@ -395,13 +409,13 @@ function showUsers(users) {
 
 // EDIT USER MODAL CLOSE
 
-editCancel.addEventListener("click", function () {
+function closeEditModal() {
+  byId("editPassword").value = "";
   editUserModal.classList.remove("um-show");
-});
+}
 
-editClose.addEventListener("click", function () {
-  editUserModal.classList.remove("um-show");
-});
+editCancel.addEventListener("click", closeEditModal);
+editClose.addEventListener("click", closeEditModal);
 
 // ACTIVATE USER MODAL CLOSE
 

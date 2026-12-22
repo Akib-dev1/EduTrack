@@ -89,6 +89,20 @@ function validateUsername($username)
     return "";
 }
 
+function validatePassword($password)
+{
+    if (!is_string($password) || strpos($password, "\0") !== false) {
+        return "Invalid password.";
+    }
+    if (mb_strlen(trim($password)) < 6) {
+        return "Password must be at least 6 characters.";
+    }
+    if (strlen($password) > 72) {
+        return "Password cannot exceed 72 bytes.";
+    }
+    return "";
+}
+
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $token = $_POST["csrf_token"] ?? "";
@@ -147,16 +161,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 redirectUsers("error", "Invalid user role.");
             }
 
-            if (
-                !is_string($password) ||
-                strlen(trim($password)) < 6 ||
-                strlen($password) > 72 ||
-                strpos($password, "\0") !== false
-            ) {
-                redirectUsers(
-                    "error",
-                    "Password must contain 6-72 bytes."
-                );
+            $error = validatePassword($password);
+            if ($error !== "") {
+                redirectUsers("error", $error);
             }
 
             if (!in_array($status, ["active", "inactive"], true)) {
@@ -211,6 +218,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if ($action === "edit") {
             $fullName = getInput("fullName");
             $phone = getInput("phone");
+            $password = $_POST["password"] ?? "";
 
             $error = validateFullName($fullName);
 
@@ -224,15 +232,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 redirectUsers("error", $error);
             }
 
-            $userModel->updateUser(
-                $userId,
-                $fullName,
-                $phone
-            );
+            if ($password === "") {
+                $userModel->updateUser($userId, $fullName, $phone);
+            } else {
+                $error = validatePassword($password);
+                if ($error !== "") {
+                    redirectUsers("error", $error);
+                }
+                $userModel->updateUserWithPassword($userId, $fullName, $phone, $password);
+            }
 
             redirectUsers(
                 "success",
-                "User updated successfully."
+                $password === "" ? "User updated successfully." : "User and password updated successfully."
             );
         }
 
