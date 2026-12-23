@@ -1,4 +1,4 @@
-SCHOLIVANCE - COACHING CENTER MANAGEMENT SYSTEM
+EduTrack - COACHING CENTER MANAGEMENT SYSTEM
 TEACHER MODULE - README.txt
 Assigned owner: Group Member 2
 Project name is a working title and can be changed.
