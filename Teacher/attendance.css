@@ -379,7 +379,7 @@ a {
   color: #15803d;
 }
 .attendance-list {
-  min-width: 800px;
+  min-width: 540px;
 }
 .attendance-control {
   display: flex;

@@ -1,187 +1,105 @@
-const students = [
-  { id: "STU-001", initials: "RU", name: "Rahim Uddin", marks: 42 },
-  { id: "STU-002", initials: "NJ", name: "Nusrat Jahan",  marks: 0 },
-  { id: "STU-003", initials: "TH", name: "Tanvir Hasan", marks: "" },
-  { id: "STU-004", initials: "SA", name: "Sadia Afrin", marks: 48 },
-  { id: "STU-005", initials: "SH", name: "Md. Shakil Hasan", marks: 35 },
-  { id: "STU-006", initials: "FZ", name: "Fatima Tuz Zohra", marks: "" },
-  { id: "STU-007", initials: "AF", name: "Abrar Fahim", marks: 39 },
-];
+const batch = byId("examBatch");
+const exam = byId("examSelect");
+const modal = byId("examModal");
+const createForm = byId("examForm");
+const panel = byId("marksPanel");
+const empty = byId("marksEmpty");
+const table = byId("marksRows");
 
-const totalMarks = 50;
-const minMarks = 0;
-
-const batchSelect = document.getElementById("examBatch");
-const examSelect = document.getElementById("examSelect");
-const marksPanel = document.getElementById("marksPanel");
-const emptyMessage = document.getElementById("marksEmpty");
-const tableBody = document.getElementById("marksRows");
-const progressText = document.getElementById("marksProgress");
-const marksError = document.getElementById("marksError");
-const saveButton = document.getElementById("saveMarks");
-const exportButton = document.getElementById("exportMarks");
-const toast = document.getElementById("toast");
-
-const modal = document.getElementById("examModal");
-const newExamButton = document.getElementById("newExam");
-const closeExamButton = document.getElementById("closeExam");
-const cancelExamButton = document.getElementById("cancelExam");
-const examForm = document.getElementById("examForm");
-const titleInput = document.getElementById("newExamTitle");
-const dateInput = document.getElementById("newExamDate");
-const marksInput = document.getElementById("newTotalMarks");
-const titleError = document.getElementById("newTitleErr");
-const dateError = document.getElementById("newDateErr");
-const marksInputError = document.getElementById("newMarksErr");
-
-function isValidMark(mark) {
-  return Number.isInteger(mark) && mark >= minMarks && mark <= totalMarks;
+function updateProgress() {
+  let entered = 0;
+  for (const input of table.querySelectorAll(".mark-input")) {
+    let percent = "—";
+    if (input.value !== "" && input.validity.valid) {
+      percent = (input.valueAsNumber * 100 / Number(input.max)).toFixed(1) + "%";
+      entered++;
+    }
+    input.closest("tr").querySelector(".percentage").textContent = percent;
+  }
+  byId("marksProgress").textContent = entered + " of " + table.rows.length + " marks entered";
 }
 
-function getPercentage(marks) {
-  if (marks === "") {
-    return "--";
+function renderPage(data, params) {
+  fillBatches(batch, data.batches, params.get("batch"));
+  if (!modal.open) fillBatches(byId("newBatch"), data.batches, batch.value);
+  byId("newExam").disabled = !data.batches.length;
+  exam.disabled = !data.exams.length;
+  const prompt = batch.value && exam.disabled ? "No exams yet" : "Select exam";
+  exam.replaceChildren(new Option(prompt, ""));
+  for (const item of data.exams) {
+    exam.add(new Option(item.title + " (" + displayDate(item.exam_date) + ")", item.id));
   }
-  return Math.round((marks / totalMarks) * 100) + "%";
-}
+  exam.value = params.get("exam") || "";
 
-function drawMarks() {
-  let html = "";
+  table.replaceChildren();
+  panel.hidden = !data.rows.length;
+  empty.hidden = !panel.hidden;
+  panel.querySelector(".error-box").classList.remove("show");
+  if (!data.batches.length) empty.textContent = "No batches are assigned to you yet.";
+  else if (exam.value) empty.textContent = "No students were enrolled in this batch on the exam date.";
+  else if (batch.value && exam.disabled) empty.textContent = "Create the first exam for this batch.";
+  else empty.textContent = "Choose a batch and exam to enter marks.";
+  if (panel.hidden) return;
 
-  for (let i = 0; i < students.length; i++) {
-    const s = students[i];
-    html +=
-      "<tr>" +
-        "<td><strong>" + s.id + "</strong></td>" +
-        '<td><div class="person">' +
-          '<span class="mini-avatar">' + s.initials + "</span>" +
-          "<span><strong>" + s.name + "</strong>" +
-          
-        "</div></td>" +
-        "<td>" +
-          '<input class="mark-input" data-index="' + i + '" type="number" min="0" max="' + totalMarks + '" step="1" ' +
-          'value="' + s.marks + '" placeholder="/ ' + totalMarks + '" ' +
-        "</td>" +
-        
-      "</tr>";
+  const selected = data.exams.find(item => String(item.id) === exam.value);
+  panel.elements.batch.value = batch.value;
+  panel.elements.exam.value = exam.value;
+  byId("examTitle").textContent = selected.title + " · " + selected.total_marks + " marks";
+  byId("exportMarks").href = "exam-marks.php?batch=" + batch.value + "&exam=" + exam.value + "&csv=1";
+  for (const student of data.rows) {
+    const row = studentRow(student);
+    const input = row.querySelector(".mark-input");
+    input.name = "marks[" + student.student_id + "]";
+    input.setAttribute("aria-label", "Marks for " + student.full_name);
+    input.max = selected.total_marks;
+    input.defaultValue = student.obtained_marks ?? "";
+    table.appendChild(row);
   }
-
-  tableBody.innerHTML = html;
   updateProgress();
 }
 
-batchSelect.addEventListener("change", function () {
-  marksPanel.style.display = "none";
-  emptyMessage.style.display = "block";
-});
-
-examSelect.addEventListener("change", function () {
-  if (batchSelect.value === "" || examSelect.value === "") {
+batch.onchange = function () {
+  if (!allowChange()) {
+    batch.value = panel.elements.batch.value;
     return;
   }
-  marksPanel.style.display = "block";
-  emptyMessage.style.display = "none";
-  drawMarks();
-});
-
-tableBody.addEventListener("input", function (event) {
-  const box = event.target;
-  const student = students[box.dataset.index];
-
-  if (box.value === "") {
-    student.marks = "";
-  } else {
-    student.marks = Number(box.value);
-  }
-
-  updateProgress();
-});
-
-saveButton.addEventListener("click", function () {
-  for (let i = 0; i < students.length; i++) {
-    const student = students[i];
-
-    if (student.marks !== "" && !isValidMark(student.marks)) {
-      alert(
-        student.name + " (" + student.id + "): please enter a whole number between " +
-        minMarks + " and " + totalMarks + "."
-      );
-      return;
-    }
-  }
-
-
-});
-
-saveButton.addEventListener("click", function () {
-  let invalidStudent = null;
-
-  for (let i = 0; i < students.length; i++) {
-    const marks = students[i].marks;
-    if (marks !== "" && !isValidMark(marks)) {
-      invalidStudent = students[i];
-      break;
-    }
-  }
-
-  if (invalidStudent !== null) {
-    marksError.textContent =
-      invalidStudent.id + ": Marks must be a number between " + minMarks + " and " + totalMarks + ".";
-    marksError.classList.add("show");
+  exam.disabled = true;
+  changeSelection(batch.value ? {batch: batch.value} : {});
+};
+exam.onchange = function () {
+  if (!allowChange()) {
+    exam.value = panel.elements.exam.value;
     return;
   }
+  const params = {batch: batch.value};
+  if (exam.value) params.exam = exam.value;
+  changeSelection(params);
+};
 
-  marksError.classList.remove("show");
-});
-
-newExamButton.addEventListener("click", function () {
-  modal.classList.add("open");
-});
-
-closeExamButton.addEventListener("click", function () {
-  modal.classList.remove("open");
-});
-
-cancelExamButton.addEventListener("click", function () {
-  modal.classList.remove("open");
-});
-
-examForm.addEventListener("submit", function (event) {
+byId("newExam").onclick = function () {
+  createForm.reset();
+  byId("newBatch").value = batch.value;
+  modal.querySelector(".error-box").classList.remove("show");
+  modal.showModal();
+};
+byId("closeExam").onclick = byId("cancelExam").onclick = function () {
+  modal.close();
+};
+createForm.onsubmit = function (event) {
   event.preventDefault();
+  if (dirty && !confirm("Creating this exam will discard unsaved marks. Continue?")) return;
+  saveForm(createForm);
+};
 
-  titleError.textContent = "";
-  dateError.textContent = "";
-  marksInputError.textContent = "";
-
-  const title = titleInput.value.trim();
-  const date = dateInput.value;
-  const marks = Number(marksInput.value);
-  let valid = true;
-
-  if (title.length < 3) {
-    titleError.textContent = "Exam title must contain at least 3 characters.";
-    valid = false;
+panel.oninput = updateProgress;
+panel.onsubmit = function (event) {
+  event.preventDefault();
+  let clearing = 0;
+  for (const input of table.querySelectorAll(".mark-input")) {
+    if (input.defaultValue !== "" && input.value === "") clearing++;
   }
-  if (date === "") {
-    dateError.textContent = "Exam date is required.";
-    valid = false;
-  }
-  if (!Number.isInteger(marks) || marks < 1 || marks > 1000) {
-    marksInputError.textContent = "Total marks must be a whole number from 1 to 1000.";
-    valid = false;
-  }
-
-  if (valid === false) {
-    return;
-  }
-
-  modal.classList.remove("open");
-  showToast("Exam created successfully.");
-  examSelect.insertAdjacentHTML("beforeend", "<option selected>" + title + " (" + date + ")</option>");
-  examSelect.dispatchEvent(new Event("change"));
-  examForm.reset();
-});
-
-document.getElementById("logoutBtn").addEventListener("click", function () {
-  confirm("Are you sure you want to sign out?");
-});
+  if (clearing && !confirm("Clear " + clearing + " saved score(s)? Students will see Not entered.")) return;
+  panel.elements.clear.value = clearing ? "yes" : "";
+  saveForm(panel);
+};
+startPage();
