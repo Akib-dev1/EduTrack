@@ -1,3 +1,9 @@
+<?php
+
+require_once __DIR__ . "/Controller/EnrollmentController.php";
+
+?>
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -5,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin | Student Enrollment</title>
     <link rel="stylesheet" href="CSS/admin.css" />
-    <link rel="stylesheet" href="CSS/admin_enrollment.css" />
+    <link rel="stylesheet" href="CSS/admin_enrollment.css?v=3" />
     <script
       src="https://kit.fontawesome.com/2f2e6479ad.js"
       crossorigin="anonymous"
@@ -31,32 +37,32 @@
         <div class="nav-links">
           <h4>Menu</h4>
           <div class="links">
-            <a href="admin_dashboard.html"
+            <a href="admin_dashboard.php"
               ><i class="fa-solid fa-table-cells-large"></i> Dashboard</a
             >
           </div>
           <div class="links">
-            <a href="admin_users.html"
+            <a href="admin_users.php"
               ><i class="fa-solid fa-users"></i>User Management</a
             >
           </div>
           <div class="links">
-            <a href="admin_courses-batches.html"
+            <a href="admin_courses-batches.php"
               ><i class="fa-solid fa-book-open"></i>Courses & Batches</a
             >
           </div>
           <div class="links active">
-            <a href="admin_studentEnroll.html"
+            <a href="admin_studentEnroll.php"
               ><i class="fa-solid fa-user-check"></i>Student Enrollment</a
             >
           </div>
         </div>
       </div>
-      <div class="sidebar-bottom">
-        <button>
+      <form class="sidebar-bottom" action="../Controller/LogoutController.php" method="POST">
+        <button type="submit">
           <i class="fa-solid fa-arrow-right-from-bracket"></i>Sign Out
         </button>
-      </div>
+      </form>
     </nav>
     <div class="main-content">
       <header>
@@ -64,8 +70,8 @@
         <div class="user-box">
           <div class="user-logo">AU</div>
           <div class="logo-text">
-            <h4>Admin User</h4>
-            <p>Main Campus</p>
+            <h4><?= htmlspecialchars($_SESSION["full_name"]) ?></h4>
+            <p>Administrator</p>
           </div>
         </div>
       </header>
@@ -81,18 +87,20 @@
             </p>
           </div>
 
-          <button type="button" class="en-primary-button">
+          <button type="button" class="en-primary-button" id="openEnroll" disabled>
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            Enroll Student
+            Enroll Students
           </button>
         </div>
+
+        <p id="enrollmentMessage" role="status"></p>
 
         <!-- Summary Cards -->
         <div class="en-cards">
           <div class="en-card">
             <div class="en-card-text">
               <h2 class="en-card-title">Active Batches</h2>
-              <p class="en-card-number">1</p>
+              <p class="en-card-number" id="activeBatches">—</p>
               <p class="en-card-note">Batches with active enrollments</p>
             </div>
 
@@ -104,8 +112,8 @@
           <div class="en-card">
             <div class="en-card-text">
               <h2 class="en-card-title">Active Enrollments</h2>
-              <p class="en-card-number">1</p>
-              <p class="en-card-note">1 student currently enrolled</p>
+              <p class="en-card-number" id="activeEnrollments">—</p>
+              <p class="en-card-note" id="studentCount">Currently enrolled students</p>
             </div>
 
             <div class="en-card-icon">
@@ -116,7 +124,7 @@
           <div class="en-card">
             <div class="en-card-text">
               <h2 class="en-card-title">Monthly Fees</h2>
-              <p class="en-card-number">৳1,500</p>
+              <p class="en-card-number" id="monthlyFees">—</p>
               <p class="en-card-note">Total fees from active enrollments</p>
             </div>
 
@@ -128,7 +136,7 @@
           <div class="en-card">
             <div class="en-card-text">
               <h2 class="en-card-title">Ended Enrollments</h2>
-              <p class="en-card-number">1</p>
+              <p class="en-card-number" id="endedEnrollments">—</p>
               <p class="en-card-note">Previous enrollment records</p>
             </div>
 
@@ -156,8 +164,6 @@
             aria-label="Filter enrollments by batch"
           >
             <option value="">All Batches</option>
-            <option value="physics-morning-a">Physics Morning A</option>
-            <option value="math-pioneer-01">Math Pioneer Batch 01</option>
           </select>
 
           <select
@@ -168,11 +174,12 @@
             <option value="">All Statuses</option>
             <option value="active">Active</option>
             <option value="ended">Ended</option>
+            <option value="upcoming">Upcoming</option>
           </select>
 
           <p class="en-filter-note">
             <span class="en-blue-dot" aria-hidden="true"></span>
-            1 active · 1 ended
+            <span id="filterCount"></span>
           </p>
         </div>
 
@@ -193,195 +200,120 @@
                 </tr>
               </thead>
 
-              <tbody>
-                <!-- Active Enrollment -->
-                <tr>
-                  <td>
-                    <div class="en-student">
-                      <div class="en-avatar" aria-hidden="true">RU</div>
-                      <div>
-                        <p class="en-student-name">Rahim Uddin</p>
-                        <p class="en-student-id">STU-2026-081</p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td>
-                    <div class="en-batch-name">
-                      <span>Physics</span>
-                      <span>Morning A</span>
-                    </div>
-                  </td>
-
-                  <td>
-                    <span class="en-course">HSC Physics</span>
-                  </td>
-
-                  <td>
-                    <time datetime="2026-01">Jan 2026</time>
-                  </td>
-
-                  <td>Ongoing</td>
-
-                  <td class="en-fee-column">৳1,500</td>
-
-                  <td>
-                    <span class="en-status en-status-active">
-                      <span class="en-status-dot"></span>
-                      Active
-                    </span>
-                  </td>
-
-                  <td>
-                    <div class="en-actions">
-                      <button type="button" class="en-edit-button">
-                        Edit Dates
-                      </button>
-
-                      <button type="button" class="en-end-button">
-                        End Enrollment
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Ended Enrollment -->
-                <tr class="en-soft-row">
-                  <td>
-                    <div class="en-student">
-                      <div class="en-avatar en-avatar-light">TH</div>
-                      <div>
-                        <p class="en-student-name">Tanvir Hasan</p>
-                        <p class="en-student-id">STU-2025-119</p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td>
-                    <div class="en-batch-name">
-                      <span>Math Pioneer</span>
-                      <span>Batch 01</span>
-                    </div>
-                  </td>
-
-                  <td>
-                    <span class="en-course">SSC Math</span>
-                  </td>
-
-                  <td>
-                    <time datetime="2025-01">Jan 2025</time>
-                  </td>
-
-                  <td>
-                    <time datetime="2025-12">Dec 2025</time>
-                  </td>
-
-                  <td class="en-fee-column">৳1,200</td>
-
-                  <td>
-                    <span class="en-status en-status-ended">
-                      <span class="en-status-dot" aria-hidden="true"></span>
-                      Ended
-                    </span>
-                  </td>
-
-                  <td>
-                    <div class="en-actions">
-                      <button type="button" class="en-reenroll-button">
-                        Re-enroll
-                      </button>
-
-                      <button type="button" class="en-edit-button">
-                        Edit Dates
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody id="enrollmentRows"></tbody>
             </table>
+
+            <template id="enrollmentRow">
+              <tr>
+                <td>
+                  <div class="en-student">
+                    <div class="en-avatar" aria-hidden="true"></div>
+                    <div>
+                      <p class="en-student-name"></p>
+                      <p class="en-student-id"></p>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="en-batch-name"></div></td>
+                <td><span class="en-course"></span></td>
+                <td class="start-month"></td>
+                <td class="end-month"></td>
+                <td class="en-fee-column"></td>
+                <td>
+                  <span class="en-status">
+                    <span class="en-status-dot"></span>
+                    <span class="status-label"></span>
+                  </span>
+                </td>
+                <td>
+                  <div class="en-actions">
+                    <button type="button" class="en-edit-button">Edit Dates</button>
+                    <button type="button" class="en-transfer-button">Change Batch</button>
+                    <button type="button" class="en-end-button">End Enrollment</button>
+                    <button type="button" class="en-cancel-button">Cancel Enrollment</button>
+                  </div>
+                </td>
+              </tr>
+            </template>
           </div>
 
-          <div class="en-table-footer">Showing 2 enrollment records</div>
+          <div class="en-table-footer" id="recordCount">Loading enrollments...</div>
         </div>
       </div>
     </div>
     <!-- ENROLL STUDENT MODAL -->
     <div id="enrollModal" class="en-modal">
-      <form id="enrollForm" class="en-modal-box">
+      <form id="enrollForm" class="en-modal-box" method="POST" action="admin_studentEnroll.php?format=json">
+        <input type="hidden" name="action" id="enrollAction" value="enroll" />
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
         <div class="en-modal-top">
-          <h3><i class="fa-solid fa-user-plus"></i> Enroll Student</h3>
+          <h3><i class="fa-solid fa-user-plus"></i> Enroll Students</h3>
           <button type="button" class="en-close" id="enroll-close">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
         <div class="en-modal-body">
-          <div class="en-alert-error en-hidden" id="enrollConflict">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <div>
-              <p class="en-alert-title">Conflict Detected</p>
-              <p>This student is already enrolled in this batch.</p>
+          <div class="en-placement">
+            <div class="en-field">
+              <label for="enrollBatch">Batch</label>
+              <select id="enrollBatch" name="enrollBatch" required>
+                <option value="" selected disabled>Select batch</option>
+              </select>
+            </div>
+
+            <div class="en-field-row">
+              <div class="en-field">
+                <label for="enrollStart">Start Month</label>
+                <input id="enrollStart" name="enrollStart" required type="month" min="1000-01" max="9999-12" />
+              </div>
+
+              <div class="en-field">
+                <label for="enrollEnd"
+                  >End Month <span class="en-optional">(optional)</span></label
+                >
+                <input id="enrollEnd" name="enrollEnd" type="month" min="1000-01" max="9999-12" />
+                <p class="en-hint">
+                  The end month is included. Leave blank for ongoing enrollment.
+                </p>
+              </div>
+            </div>
+
+            <div class="en-fee-box">
+              <i class="fa-solid fa-lock"></i>
+              <div class="en-fee-text">
+                <p class="en-fee-label">Monthly fee per student</p>
+                <p class="en-hint">
+                  All selected students get this fee.
+                </p>
+              </div>
+              <p class="en-fee-amount" id="enrollFee">—</p>
             </div>
           </div>
 
           <div class="en-field">
-            <label for="enrollStudent">Select Student</label>
-            <select id="enrollStudent" name="enrollStudent">
-              <option value="" selected disabled>Select student</option>
-              <option value="STU-2026-104">
-                Ayesha Siddiqua (STU-2026-104)
-              </option>
-              <option value="STU-2026-081">Rahim Uddin (STU-2026-081)</option>
-              <option value="STU-2025-119">Tanvir Hasan (STU-2025-119)</option>
-            </select>
-            <p class="en-error" id="enrollStudentErr"></p>
-          </div>
-
-          <div class="en-field">
-            <label for="enrollBatch">Select Batch</label>
-            <select id="enrollBatch" name="enrollBatch">
-              <option value="" selected disabled>Select batch</option>
-              <option value="physics-morning-a" data-fee="1500">
-                Physics Morning A (HSC Physics)
-              </option>
-              <option value="math-pioneer-01" data-fee="1200">
-                Math Pioneer Batch 01 (SSC Math)
-              </option>
-            </select>
-            <p class="en-error" id="enrollBatchErr"></p>
-          </div>
-
-          <div class="en-field-row">
-            <div class="en-field">
-              <label for="enrollStart">Start Month</label>
-              <input id="enrollStart" name="enrollStart" type="month" />
-              <p class="en-error" id="enrollStartErr"></p>
-            </div>
-
-            <div class="en-field">
-              <label for="enrollEnd"
-                >End Month <span class="en-optional">(optional)</span></label
-              >
-              <input id="enrollEnd" name="enrollEnd" type="month" />
-              <p class="en-hint">
-                Leave blank if the enrollment continues indefinitely.
-              </p>
-              <p class="en-error" id="enrollEndErr"></p>
-            </div>
-          </div>
-
-          <div class="en-fee-box">
-            <i class="fa-solid fa-lock"></i>
-            <div class="en-fee-text">
-              <p class="en-fee-label">Agreed Monthly Fee</p>
-              <p class="en-hint">
-                Fee is copied from the batch and will not change later.
-              </p>
-            </div>
-            <p class="en-fee-amount" id="enrollFee">৳1,500</p>
+            <span class="en-picker-label">Students</span>
+            <details id="studentPicker" open>
+              <summary id="studentCountLabel">Select students</summary>
+              <input type="search" id="studentSearch" placeholder="Search name or username"
+                aria-label="Find students" />
+              <div class="en-picker-actions">
+                <button type="button" id="selectVisible">Select visible</button>
+                <button type="button" id="clearStudents">Clear selection</button>
+              </div>
+              <div id="studentList"></div>
+              <p class="en-hint" id="studentListMessage"></p>
+            </details>
+            <template id="studentOption">
+              <label class="en-student-option">
+                <input type="checkbox" name="enrollStudent[]" />
+                <span></span>
+              </label>
+            </template>
           </div>
         </div>
 
+        <p class="en-alert-error form-error" role="alert"></p>
         <div class="en-modal-footer">
           <button type="button" class="en-btn en-btn-light" id="enroll-cancel">
             Cancel
@@ -399,11 +331,13 @@
 
     <!-- EDIT ENROLLMENT MODAL -->
     <div id="editEnrollModal" class="en-modal">
-      <form id="editEnrollForm" class="en-modal-box">
+      <form id="editEnrollForm" class="en-modal-box" method="POST" action="admin_studentEnroll.php?format=json">
+        <input type="hidden" name="action" id="editEnrollAction" value="edit" />
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
+        <input type="hidden" name="enrollmentId" id="editEnrollId" />
         <div class="en-modal-top">
           <h3>
-            <i class="fa-regular fa-calendar-check"></i> Edit Enrollment — Rahim
-            Uddin
+            <i class="fa-regular fa-calendar-check"></i> <span id="editTitle">Edit Enrollment</span>
           </h3>
           <button type="button" class="en-close" id="edit-enroll-close">
             <i class="fa-solid fa-xmark"></i>
@@ -417,7 +351,6 @@
               <input
                 id="editEnrollStudent"
                 type="text"
-                value="Rahim Uddin (STU-2026-081)"
                 readonly
               />
               <i class="fa-solid fa-lock"></i>
@@ -430,7 +363,6 @@
               <input
                 id="editEnrollBatch"
                 type="text"
-                value="Physics Morning A (HSC Physics)"
                 readonly
               />
               <i class="fa-solid fa-lock"></i>
@@ -440,36 +372,34 @@
           <div class="en-field">
             <label>Agreed Fee</label>
             <div class="en-fee-readonly">
-              <p class="en-fee-amount" id="editEnrollFee">৳1,500 / month</p>
+              <p class="en-fee-amount" id="editEnrollFee">—</p>
               <p class="en-hint">Fee cannot be changed here.</p>
             </div>
           </div>
 
           <div class="en-field-row">
             <div class="en-field">
-              <label for="editEnrollStart">Editable Start Month</label>
+              <label for="editEnrollStart">Start Month</label>
               <input
                 id="editEnrollStart"
-                name="editEnrollStart"
-                type="month"
-                value="2026-01"
+                name="enrollStart" required
+                type="month" min="1000-01" max="9999-12"
               />
-              <p class="en-error" id="editEnrollStartErr"></p>
             </div>
 
             <div class="en-field">
-              <label for="editEnrollEnd">Editable End Month</label>
+              <label for="editEnrollEnd">End Month (optional)</label>
               <input
                 id="editEnrollEnd"
-                name="editEnrollEnd"
-                type="month"
-                value="2026-05"
+                name="enrollEnd"
+                type="month" min="1000-01" max="9999-12"
               />
-              <p class="en-error" id="editEnrollEndErr"></p>
+              <p class="en-hint">The end month is included. Clear it to continue indefinitely.</p>
             </div>
           </div>
         </div>
 
+        <p class="en-alert-error form-error" role="alert"></p>
         <div class="en-modal-footer">
           <button
             type="button"
@@ -489,49 +419,81 @@
       </form>
     </div>
 
-    <!-- END ENROLLMENT MODAL -->
+    <!-- Move a student from the chosen month onward. -->
+    <div id="transferModal" class="en-modal">
+      <form id="transferForm" class="en-modal-box" method="POST" action="admin_studentEnroll.php?format=json">
+        <input type="hidden" name="action" value="transfer" />
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
+        <input type="hidden" name="enrollmentId" id="transferId" />
+        <input type="hidden" name="originalBatch" id="transferOriginal" />
+        <div class="en-modal-top"><h3>Change Batch</h3></div>
+        <div class="en-modal-body">
+          <p id="transferStudent"></p>
+          <div class="en-field">
+            <label for="transferBatch">New Batch</label>
+            <select id="transferBatch" name="enrollBatch" required>
+              <option value="" disabled selected>Select batch</option>
+            </select>
+          </div>
+          <div class="en-field">
+            <label for="transferMonth">First month in the new batch</label>
+            <input type="month" id="transferMonth" name="transferMonth" required />
+            <p class="en-hint" id="transferNote"></p>
+          </div>
+          <div class="en-fee-box">
+            <div class="en-fee-text"><p class="en-fee-label">New monthly fee</p></div>
+            <p class="en-fee-amount" id="transferFee">—</p>
+          </div>
+        </div>
+        <p class="en-alert-error form-error" role="alert"></p>
+        <div class="en-modal-footer">
+          <button type="button" class="en-btn en-btn-light">Cancel</button>
+          <button type="submit" class="en-btn en-btn-dark">Change Batch</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Confirm ending, reopening or canceling an enrollment. -->
     <div id="endEnrollModal" class="en-modal">
-      <div class="en-modal-box">
+      <form id="endEnrollForm" class="en-modal-box" method="POST" action="admin_studentEnroll.php?format=json">
+        <input type="hidden" name="action" id="endEnrollAction" value="end" />
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>" />
+        <input type="hidden" name="enrollmentId" id="endEnrollId" />
+        <input type="hidden" name="originalBatch" id="cancelOriginal" />
         <div class="en-modal-body en-end-top">
           <div class="en-end-icon">
             <i class="fa-solid fa-triangle-exclamation"></i>
           </div>
           <div>
-            <h3 class="en-end-title">End this enrollment?</h3>
-            <p class="en-end-sub" id="endEnrollSub">
-              PHYSICS MORNING A • RAHIM UDDIN
-            </p>
+            <h3 class="en-end-title" id="confirmTitle">End this enrollment?</h3>
+            <p class="en-end-sub" id="endEnrollSub"></p>
           </div>
         </div>
 
         <div class="en-modal-body">
-          <div class="en-end-message">
-            Are you sure you want to end
-            <strong>Rahim Uddin's</strong> enrollment in
-            <strong>Physics Morning A</strong>? Future monthly charges will stop
-            immediately. Past billing records will be preserved.
-          </div>
+          <div class="en-end-message" id="confirmMessage"></div>
         </div>
 
+        <p class="en-alert-error form-error" role="alert"></p>
         <div class="en-modal-footer">
           <button
             type="button"
             class="en-btn en-btn-light"
             id="end-enroll-cancel"
           >
-            Cancel
+            Go Back
           </button>
           <button
-            type="button"
+            type="submit"
             class="en-btn en-btn-danger"
             id="confirmEndButton"
           >
             <i class="fa-regular fa-circle-xmark"></i> End Enrollment
           </button>
         </div>
-      </div>
+      </form>
     </div>
 
-    <script src="JS/admin_studentEnroll.js"></script>
+    <script src="JS/admin_studentEnroll.js?v=3"></script>
   </body>
 </html>

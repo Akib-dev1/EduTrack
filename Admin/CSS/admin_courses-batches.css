@@ -38,25 +38,6 @@
   line-height: 1.6;
 }
 
-.campus-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.8rem;
-  border-radius: 0.2rem;
-  background-color: #eef3ff;
-  color: #334155;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.green-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background-color: #10b981;
-}
-
 /* Cards */
 .courses-card {
   margin-bottom: 2rem;
@@ -125,7 +106,7 @@
 
 .batches-table {
   width: 100%;
-  min-width: 65rem;
+  min-width: 58rem;
   border-collapse: collapse;
   text-align: left;
 }
@@ -170,6 +151,19 @@
 .course-description {
   max-width: 28rem;
   color: #475569;
+  overflow-wrap: anywhere;
+}
+
+#courseBatchMessage:not(:empty) {
+  margin-bottom: 1rem;
+}
+
+#courseBatchMessage:not(.cb-error) {
+  color: #059669;
+}
+
+.form-error {
+  padding: 0 1.5rem;
 }
 
 /* Status and edit buttons */
@@ -185,11 +179,21 @@
   white-space: nowrap;
 }
 
+.active-badge.inactive {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.active-badge.upcoming {
+  background-color: #fffbeb;
+  color: #b45309;
+}
+
 .status-dot {
   width: 0.3rem;
   height: 0.3rem;
   border-radius: 50%;
-  background-color: #10b981;
+  background-color: currentColor;
 }
 
 .edit-button {
@@ -240,7 +244,7 @@
 .batch-schedule {
   color: #475569;
   font-size: 0.75rem;
-  white-space: nowrap;
+  min-width: 10rem;
 }
 
 .monthly-fee {
@@ -407,6 +411,7 @@
 }
 .cb-field input[type="text"],
 .cb-field input[type="number"],
+.cb-field input[type="time"],
 .cb-field select,
 .cb-field textarea {
   width: 100%;
@@ -517,4 +522,80 @@
   font-size: 0.75rem;
   font-weight: 400;
   color: #b91c1c;
+}
+
+.batches-table .table-cell,
+.batches-table .table-heading {
+  padding-left: 0.8rem;
+  padding-right: 0.8rem;
+}
+.table-cell.right-text {
+  white-space: nowrap;
+}
+.delete-button,
+.remove-day,
+#addDay {
+  padding: 0.25rem 0.6rem;
+  border: none;
+  border-radius: 0.3rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.delete-button,
+.remove-day {
+  background: #fff1f2;
+  color: #b91c1c;
+}
+.delete-button:hover,
+.remove-day:hover {
+  background: #ffe4e6;
+}
+#addDay {
+  color: #1d4ed8;
+  background: #eef3ff;
+}
+.day-heading,
+.day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+#batchDays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+.day-row select {
+  min-width: 0;
+}
+#previousSchedule:empty {
+  display: none;
+}
+#batchForm {
+  max-width: 34rem;
+}
+#batchForm .cb-modal-body {
+  gap: 0.65rem;
+  padding-bottom: 0.5rem;
+}
+#batchForm .cb-modal-footer {
+  padding-top: 0.6rem;
+}
+.cb-field input[type="time"] {
+  min-width: 0;
+}
+.cb-modal-box .form-error {
+  margin: 0 1.5rem;
+  font-size: 0.85rem;
+}
+#deleteName {
+  overflow-wrap: anywhere;
+}
+#courseBatchMessage:not(:empty) {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+#courseBatchMessage:not(.cb-error) {
+  color: #047857;
 }

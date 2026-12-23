@@ -253,6 +253,11 @@
 .action-box > button.deactivate {
   color: #ef4444;
 }
+.action-box > button.delete-user {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
 .action-box > button.activate {
   color: #0d9488;
 }
